@@ -42,12 +42,12 @@ export default function AnalysisClient() {
 
   return (
     <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-xl font-semibold">Analisis AI</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Pola perilaku belajar dari riwayat tryout Anda.</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={load} disabled={loading}>
+        <Button variant="outline" size="sm" className="gap-2 shrink-0" onClick={load} disabled={loading}>
           <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
           Regenerasi
         </Button>

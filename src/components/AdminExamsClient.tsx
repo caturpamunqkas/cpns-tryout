@@ -78,7 +78,7 @@ export default function AdminExamsClient() {
               <Label htmlFor="exam-slug">Slug</Label>
               <Input id="exam-slug" className="h-10" placeholder="tryout-1" value={slug} onChange={(e) => setSlug(e.target.value)} required />
             </div>
-            <Button type="submit" className="h-10 gap-2">
+            <Button type="submit" className="h-10 gap-2 w-full sm:w-auto">
               <Plus className="size-4" aria-hidden />
               Buat Tryout
             </Button>

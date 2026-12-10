@@ -34,8 +34,8 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
         return (
           <Card key={k} size="sm">
             <CardContent className="flex flex-col gap-3.5">
-              {/* Label + skor + delta — satu baris, rapat */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Label + skor + delta — satu baris, rapat; wrap di mobile */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="flex items-baseline gap-1.5 min-w-0">
                   <span className="text-sm font-semibold">{k}</span>
                   <span className="text-xs text-muted-foreground">· max {max}</span>

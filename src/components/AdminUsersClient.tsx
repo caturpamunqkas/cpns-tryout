@@ -112,7 +112,7 @@ export default function AdminUsersClient() {
               <Label htmlFor="new-email">Email</Label>
               <Input id="new-email" type="email" className="h-10" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
-            <Button type="submit" className="h-10 gap-2">
+            <Button type="submit" className="h-10 gap-2 w-full sm:w-auto">
               <UserPlus className="size-4" aria-hidden />
               Buat Akun
             </Button>

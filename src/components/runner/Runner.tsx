@@ -188,16 +188,16 @@ export default function Runner({ attemptId }: { attemptId: number }) {
   return (
     <div className="flex flex-1 flex-col max-w-5xl mx-auto w-full">
       {/* Header timer — timer adalah focal: display 28/600 tabular */}
-      <div className="flex items-center justify-between border-b border-border/70 px-5 py-3 bg-card">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3 flex-wrap border-b border-border/70 px-4 sm:px-5 py-3 bg-card">
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap min-w-0">
           <SubtesBadge subtes={state.activeSubtes} />
-          <span className="text-sm text-muted-foreground">
+          <span className="text-sm text-muted-foreground whitespace-nowrap">
             Terjawab <span className="num font-semibold text-foreground">{answeredCount}</span>/{activeQuestions.length}
           </span>
-          <Progress value={answeredPct} className="w-24" />
+          <Progress value={answeredPct} className="w-20 sm:w-24" />
         </div>
         <div
-          className={`num text-[28px] font-semibold leading-none tracking-tight ${timeUp ? "text-destructive" : "text-foreground"}`}
+          className={`num text-[24px] sm:text-[28px] font-semibold leading-none tracking-tight ${timeUp ? "text-destructive" : "text-foreground"}`}
           role="timer"
           aria-live="off"
         >
@@ -205,13 +205,13 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col lg:flex-row gap-4 p-4">
+      <div className="flex flex-1 flex-col lg:flex-row gap-4 p-3 sm:p-4">
         {/* Navigasi nomor soal */}
         <aside className="shrink-0 lg:w-56">
           <Card size="sm">
             <CardContent className="flex flex-col gap-3">
               <div className="text-xs font-medium text-muted-foreground">Navigasi Soal</div>
-              <div className="grid grid-cols-8 lg:grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-5 gap-1.5">
                 {activeQuestions.map((q) => {
                   const isCurrent = q.order === runner.currentOrder;
                   const isAnswered = Boolean(runner.answers[q.id]);
@@ -292,17 +292,17 @@ export default function Runner({ attemptId }: { attemptId: number }) {
       </div>
 
       {/* Footer aksi */}
-      <div className="flex justify-end gap-2 px-4 pb-4">
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-3 sm:px-4 pb-4">
         {!confirmingNext ? (
-          <Button onClick={() => setConfirmingNext(true)} disabled={busy} className="h-10 px-5">
+          <Button onClick={() => setConfirmingNext(true)} disabled={busy} className="h-10 px-5 w-full sm:w-auto">
             Selesai & Lanjut
           </Button>
         ) : (
           <>
-            <Button variant="outline" onClick={() => setConfirmingNext(false)} className="h-10 px-4">
+            <Button variant="outline" onClick={() => setConfirmingNext(false)} className="h-10 px-4 w-full sm:w-auto">
               Kembali
             </Button>
-            <Button variant="destructive" onClick={advance} disabled={busy} className="h-10 px-5">
+            <Button variant="destructive" onClick={advance} disabled={busy} className="h-10 px-5 w-full sm:w-auto">
               Ya, lanjut — tidak bisa kembali
             </Button>
           </>
