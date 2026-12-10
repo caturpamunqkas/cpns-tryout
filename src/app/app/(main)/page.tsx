@@ -32,6 +32,13 @@ export default async function AppHome({
   const exams = await prisma.exam.findMany({ where: { published: true }, orderBy: { createdAt: "desc" } });
   const up = await getActiveUserPackage(prisma, session.uid);
 
+  // Attempt yang sedang berjalan — bisa dilanjutkan (resume)
+  const inProgress = await prisma.attempt.findMany({
+    where: { userId: session.uid, status: "IN_PROGRESS" },
+    orderBy: { startedAt: "desc" },
+    include: { exam: { select: { title: true } } },
+  });
+
   return (
     <div className="max-w-5xl">
       {error && (
@@ -55,6 +62,31 @@ export default async function AppHome({
           )}
         </CardContent>
       </Card>
+
+      {/* Attempt yang bisa dilanjutkan */}
+      {inProgress.length > 0 && (
+        <div className="flex flex-col gap-3 mt-5">
+          <h2 className="text-base font-semibold">Lanjutkan Tryout</h2>
+          {inProgress.map((a) => (
+            <Link key={a.id} href={`/app/attempt/${a.id}`} className="group">
+              <Card className="h-full transition-shadow group-hover:ring-primary/40">
+                <CardContent className="flex items-center justify-between gap-3 flex-wrap py-4">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">{a.exam.title}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5 num">
+                      Dimulai {new Date(a.startedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge className="bg-warn-soft text-warn ring-0">Sedang berjalan</Badge>
+                    <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* Nav fitur */}
       <div className="flex items-center gap-2 mt-5 flex-wrap">
