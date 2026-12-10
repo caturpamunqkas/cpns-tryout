@@ -3,13 +3,22 @@ import { json, err, withAuth } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
 import { randomBytes } from "node:crypto";
 
-export const GET = withAuth("ADMIN", async () => {
+export const GET = withAuth("ADMIN", async (req) => {
+  const url = new URL(req.url);
+  const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+  const perPage = 10;
+  const total = await prisma.user.count({ where: { role: "PESERTA" } });
   const users = await prisma.user.findMany({
     where: { role: "PESERTA" },
     orderBy: { createdAt: "desc" },
+    skip: (page - 1) * perPage,
+    take: perPage,
     include: { packages: { include: { package: true } } },
   });
   return json({
+    total,
+    page,
+    perPage,
     users: users.map((u) => ({
       id: u.id,
       email: u.email,

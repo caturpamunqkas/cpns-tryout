@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Pagination from "@/components/ui/pagination";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +35,8 @@ const PACKAGES = [
 
 export default function AdminUsersClient() {
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -44,9 +48,14 @@ export default function AdminUsersClient() {
   const [editName, setEditName] = useState("");
   const [deleting, setDeleting] = useState<{ id: number; name: string; email: string } | null>(null);
 
-  async function load() {
-    const res = await fetch("/api/admin/users");
-    if (res.ok) setUsers((await res.json()).users);
+  async function load(p = 1) {
+    const res = await fetch(`/api/admin/users?page=${p}`);
+    if (res.ok) {
+      const data = await res.json();
+      setUsers(data.users);
+      setTotal(data.total);
+      setPage(data.page);
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -62,7 +71,7 @@ export default function AdminUsersClient() {
     if (!res.ok) { setMsg(data.error); return; }
     setMsg(`Peserta dibuat. Password sementara: ${data.tempPassword}`);
     setEmail(""); setName("");
-    load();
+    load(1);
   }
 
   async function doActivate(code: string) {
@@ -72,7 +81,7 @@ export default function AdminUsersClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ packageCode: code }),
     });
-    if (res.ok) { setActivate(null); load(); }
+    if (res.ok) { setActivate(null); load(page); }
   }
 
   async function doReset() {
@@ -98,7 +107,7 @@ export default function AdminUsersClient() {
       body: JSON.stringify({ name: editName }),
     });
     setEditing(null);
-    load();
+    load(page);
   }
 
   async function doDelete() {
@@ -106,14 +115,14 @@ export default function AdminUsersClient() {
     const res = await fetch(`/api/admin/users/${deleting.id}`, { method: "DELETE" });
     if (!res.ok) { setMsg((await res.json()).error ?? "Gagal hapus"); setDeleting(null); return; }
     setDeleting(null);
-    load();
+    load(page);
   }
 
   return (
     <div className="max-w-4xl flex flex-col gap-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">
-          Peserta <span className="num ml-1 text-sm font-medium text-muted-foreground">{users.length}</span>
+          Peserta <span className="num ml-1 text-sm font-medium text-muted-foreground">{total}</span>
         </h2>
       </div>
 
@@ -142,46 +151,65 @@ export default function AdminUsersClient() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-2">
-        {users.map((u) => (
-          <Card key={u.id} size="sm">
-            <CardContent className="flex items-center justify-between flex-wrap gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{u.name}</div>
-                <div className="text-xs num text-muted-foreground truncate">{u.email}</div>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {u.packages.map((p) => (
-                  <Badge key={p.id} className="bg-accent text-accent-foreground ring-0 num">
-                    {p.name} · {p.quotaRemaining}
-                  </Badge>
-                ))}
-                {u.packages.length === 0 && <Badge variant="secondary">Belum aktif</Badge>}
-                <Button variant="outline" size="sm" onClick={() => setActivate({ id: u.id, email: u.email })}>
-                  Aktivasi
-                </Button>
-                <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => { setNewPassword(null); setReset({ id: u.id, email: u.email }); }}>
-                  <KeyRound className="size-3.5" aria-hidden />
-                  Reset Password
-                </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Edit nama" onClick={() => { setEditing({ id: u.id, name: u.name, email: u.email }); setEditName(u.name); }}>
-                  <Pencil className="size-4" aria-hidden />
-                </Button>
-                <Button variant="ghost" size="icon-sm" aria-label="Hapus peserta" className="text-danger hover:text-danger" onClick={() => setDeleting({ id: u.id, name: u.name, email: u.email })}>
-                  <Trash2 className="size-4" aria-hidden />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {users.length === 0 && (
-          <Card>
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              Belum ada peserta. Buat akun pertama di form atas.
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <Card className="py-0 overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Peserta</TableHead>
+                <TableHead>Paket</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell>
+                    <div className="text-sm font-semibold truncate">{u.name}</div>
+                    <div className="text-xs num text-muted-foreground truncate">{u.email}</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {u.packages.map((p) => (
+                        <Badge key={p.id} className="bg-accent text-accent-foreground ring-0 num">
+                          {p.name} · {p.quotaRemaining}
+                        </Badge>
+                      ))}
+                      {u.packages.length === 0 && <Badge variant="secondary">Belum aktif</Badge>}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end items-center gap-1">
+                      <Button variant="outline" size="sm" onClick={() => setActivate({ id: u.id, email: u.email })}>
+                        Aktivasi
+                      </Button>
+                      <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => { setNewPassword(null); setReset({ id: u.id, email: u.email }); }}>
+                        <KeyRound className="size-3.5" aria-hidden />
+                        Reset Password
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label="Edit nama" onClick={() => { setEditing({ id: u.id, name: u.name, email: u.email }); setEditName(u.name); }}>
+                        <Pencil className="size-4" aria-hidden />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label="Hapus peserta" className="text-danger hover:text-danger" onClick={() => setDeleting({ id: u.id, name: u.name, email: u.email })}>
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {users.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} className="py-10 text-center text-sm text-muted-foreground">
+                    Belum ada peserta. Buat akun pertama di form atas.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Pagination page={page} total={total} perPage={10} onPageChange={(p) => load(p)} />
 
       <Dialog open={activate !== null} onOpenChange={(open) => !open && setActivate(null)}>
         <DialogContent className="sm:max-w-sm">

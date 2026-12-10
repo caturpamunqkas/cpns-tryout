@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Upload, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
+import { Upload, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Pagination from "@/components/ui/pagination";
 import Markdown from "@/components/Markdown";
 import {
   Dialog,
@@ -231,15 +232,7 @@ export default function AdminQuestionsClient() {
       </Card>
 
       {pages > 1 && (
-        <div className="flex gap-3 items-center text-sm">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => load(page - 1)} className="gap-1">
-            <ChevronLeft className="size-4" aria-hidden /> Prev
-          </Button>
-          <span className="num text-muted-foreground">{page}/{pages}</span>
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => load(page + 1)} className="gap-1">
-            Next <ChevronRight className="size-4" aria-hidden />
-          </Button>
-        </div>
+        <Pagination page={page} total={total} perPage={perPage} onPageChange={(p) => load(p)} />
       )}
 
       {/* Dialog lihat detail soal */}

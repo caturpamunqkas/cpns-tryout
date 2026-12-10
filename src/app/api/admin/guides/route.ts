@@ -7,9 +7,17 @@ import { randomBytes } from "node:crypto";
 
 const MAX_SIZE = 25 * 1024 * 1024;
 
-export const GET = withAuth("ADMIN", async () => {
-  const guides = await prisma.guideDoc.findMany({ orderBy: { uploadedAt: "desc" } });
-  return json({ guides });
+export const GET = withAuth("ADMIN", async (req) => {
+  const url = new URL(req.url);
+  const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+  const perPage = 10;
+  const total = await prisma.guideDoc.count();
+  const guides = await prisma.guideDoc.findMany({
+    orderBy: { uploadedAt: "desc" },
+    skip: (page - 1) * perPage,
+    take: perPage,
+  });
+  return json({ total, page, perPage, guides });
 });
 
 export const POST = withAuth("ADMIN", async (req) => {

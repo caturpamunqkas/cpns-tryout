@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Pagination from "@/components/ui/pagination";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +34,8 @@ interface ExamRow {
 
 export default function AdminExamsClient() {
   const [exams, setExams] = useState<ExamRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -41,9 +45,14 @@ export default function AdminExamsClient() {
   const [accessCode, setAccessCode] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function load() {
-    const res = await fetch("/api/admin/exams");
-    if (res.ok) setExams((await res.json()).exams);
+  async function load(p = 1) {
+    const res = await fetch(`/api/admin/exams?page=${p}`);
+    if (res.ok) {
+      const data = await res.json();
+      setExams(data.exams);
+      setTotal(data.total);
+      setPage(data.page);
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -57,7 +66,7 @@ export default function AdminExamsClient() {
     });
     const data = await res.json();
     if (!res.ok) { setMsg(data.error); return; }
-    setTitle(""); setSlug(""); load();
+    setTitle(""); setSlug(""); load(1);
   }
 
   async function toggle(exam: ExamRow) {
@@ -66,7 +75,7 @@ export default function AdminExamsClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ published: !exam.published }),
     });
-    load();
+    load(page);
   }
 
   function openEdit(exam: ExamRow) {
@@ -92,7 +101,7 @@ export default function AdminExamsClient() {
     setSaving(false);
     if (!res.ok) { setMsg((await res.json()).error ?? "Gagal menyimpan"); return; }
     setEditing(null);
-    load();
+    load(page);
   }
 
   const toLocalInput = (iso: string) => {
@@ -107,7 +116,7 @@ export default function AdminExamsClient() {
     <div className="max-w-4xl flex flex-col gap-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">
-          Tryout <span className="num ml-1 text-sm font-medium text-muted-foreground">{exams.length}</span>
+          Tryout <span className="num ml-1 text-sm font-medium text-muted-foreground">{total}</span>
         </h2>
       </div>
 
@@ -136,55 +145,80 @@ export default function AdminExamsClient() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-col gap-2">
-        {exams.map((e) => (
-          <Card key={e.id} size="sm">
-            <CardContent className="flex items-center justify-between flex-wrap gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold">{e.title}</div>
-                <div className="text-xs num text-muted-foreground">{e.slug} · {e.attempts} attempt</div>
-                <div className="mt-2 flex gap-1.5 flex-wrap">
-                  <Badge className="bg-twk text-primary-foreground ring-0">TWK {e.config.twk.count}</Badge>
-                  <Badge className="bg-tiu text-primary-foreground ring-0">TIU {e.config.tiu.count}</Badge>
-                  <Badge className="bg-tkp text-primary-foreground ring-0">TKP {e.config.tkp.count}</Badge>
-                  {e.accessCode && (
-                    <Badge variant="secondary" className="ring-0 num">
-                      <KeyRound className="size-3 mr-1" aria-hidden />
-                      {e.accessCode}
-                    </Badge>
-                  )}
-                  {(e.opensAt || e.closesAt) && (
-                    <Badge variant="secondary" className="ring-0 num">
-                      <CalendarClock className="size-3 mr-1" aria-hidden />
-                      {fmtWhen(e.opensAt) ?? "…"} → {fmtWhen(e.closesAt) ?? "…"}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button variant="outline" size="sm" onClick={() => openEdit(e)}>
-                  Jadwal & Kode
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggle(e)}
-                  className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
-                >
-                  {e.published ? "Published" : "Draft"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {exams.length === 0 && (
-          <Card>
-            <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              Belum ada tryout. Buat tryout pertama di form atas.
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <Card className="py-0 overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tryout</TableHead>
+                <TableHead>Komposisi</TableHead>
+                <TableHead>Jadwal & Kode</TableHead>
+                <TableHead className="text-right">Status & Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {exams.map((e) => (
+                <TableRow key={e.id}>
+                  <TableCell>
+                    <div className="text-sm font-semibold">{e.title}</div>
+                    <div className="text-xs num text-muted-foreground">{e.slug} · {e.attempts} attempt</div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1.5 flex-wrap">
+                      <Badge className="bg-twk text-primary-foreground ring-0">TWK {e.config.twk.count}</Badge>
+                      <Badge className="bg-tiu text-primary-foreground ring-0">TIU {e.config.tiu.count}</Badge>
+                      <Badge className="bg-tkp text-primary-foreground ring-0">TKP {e.config.tkp.count}</Badge>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {e.accessCode && (
+                        <Badge variant="secondary" className="ring-0 num">
+                          <KeyRound className="size-3 mr-1" aria-hidden />
+                          {e.accessCode}
+                        </Badge>
+                      )}
+                      {(e.opensAt || e.closesAt) && (
+                        <Badge variant="secondary" className="ring-0 num">
+                          <CalendarClock className="size-3 mr-1" aria-hidden />
+                          {fmtWhen(e.opensAt) ?? "…"} → {fmtWhen(e.closesAt) ?? "…"}
+                        </Badge>
+                      )}
+                      {!e.accessCode && !e.opensAt && !e.closesAt && (
+                        <span className="text-xs text-muted-foreground">Selalu terbuka</span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end items-center gap-1">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(e)}>
+                        Jadwal & Kode
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggle(e)}
+                        className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
+                      >
+                        {e.published ? "Published" : "Draft"}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {exams.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
+                    Belum ada tryout. Buat tryout pertama di form atas.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Pagination page={page} total={total} perPage={10} onPageChange={(p) => load(p)} />
 
       {/* Dialog jadwal + kode akses */}
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
