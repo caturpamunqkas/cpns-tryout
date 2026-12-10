@@ -8,7 +8,7 @@ export const POST = withAuth("PESERTA", async (req, { session }) => {
   const examId = Number(body?.examId);
   if (!Number.isInteger(examId) || examId <= 0) return err("examId tidak valid", 400);
   try {
-    const attempt = await startAttempt(prisma, session.uid, examId);
+    const attempt = await startAttempt(prisma, session.uid, examId, Date.now(), body?.accessCode);
     return json({ attemptId: attempt.id }, 201);
   } catch (e) {
     const m = mapEngineError(e);

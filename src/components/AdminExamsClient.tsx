@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, CalendarClock, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface ExamRow {
   id: number;
@@ -16,6 +24,9 @@ interface ExamRow {
   description: string;
   published: boolean;
   attempts: number;
+  opensAt: string | null;
+  closesAt: string | null;
+  accessCode: string | null;
   config: { twk: { count: number; durationMin: number }; tiu: { count: number; durationMin: number }; tkp: { count: number; durationMin: number } };
 }
 
@@ -24,6 +35,11 @@ export default function AdminExamsClient() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ExamRow | null>(null);
+  const [opensAt, setOpensAt] = useState("");
+  const [closesAt, setClosesAt] = useState("");
+  const [accessCode, setAccessCode] = useState("");
+  const [saving, setSaving] = useState(false);
 
   async function load() {
     const res = await fetch("/api/admin/exams");
@@ -52,6 +68,40 @@ export default function AdminExamsClient() {
     });
     load();
   }
+
+  function openEdit(exam: ExamRow) {
+    setEditing(exam);
+    setOpensAt(exam.opensAt ? toLocalInput(exam.opensAt) : "");
+    setClosesAt(exam.closesAt ? toLocalInput(exam.closesAt) : "");
+    setAccessCode(exam.accessCode ?? "");
+  }
+
+  async function saveEvent() {
+    if (!editing) return;
+    setSaving(true);
+    setMsg(null);
+    const res = await fetch(`/api/admin/exams/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        opensAt: opensAt || null,
+        closesAt: closesAt || null,
+        accessCode: accessCode || null,
+      }),
+    });
+    setSaving(false);
+    if (!res.ok) { setMsg((await res.json()).error ?? "Gagal menyimpan"); return; }
+    setEditing(null);
+    load();
+  }
+
+  const toLocalInput = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const fmtWhen = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null;
 
   return (
     <div className="max-w-4xl flex flex-col gap-5">
@@ -97,16 +147,33 @@ export default function AdminExamsClient() {
                   <Badge className="bg-twk text-primary-foreground ring-0">TWK {e.config.twk.count}</Badge>
                   <Badge className="bg-tiu text-primary-foreground ring-0">TIU {e.config.tiu.count}</Badge>
                   <Badge className="bg-tkp text-primary-foreground ring-0">TKP {e.config.tkp.count}</Badge>
+                  {e.accessCode && (
+                    <Badge variant="secondary" className="ring-0 num">
+                      <KeyRound className="size-3 mr-1" aria-hidden />
+                      {e.accessCode}
+                    </Badge>
+                  )}
+                  {(e.opensAt || e.closesAt) && (
+                    <Badge variant="secondary" className="ring-0 num">
+                      <CalendarClock className="size-3 mr-1" aria-hidden />
+                      {fmtWhen(e.opensAt) ?? "…"} → {fmtWhen(e.closesAt) ?? "…"}
+                    </Badge>
+                  )}
                 </div>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => toggle(e)}
-                className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
-              >
-                {e.published ? "Published" : "Draft"}
-              </Button>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button variant="outline" size="sm" onClick={() => openEdit(e)}>
+                  Jadwal & Kode
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggle(e)}
+                  className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
+                >
+                  {e.published ? "Published" : "Draft"}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -118,6 +185,36 @@ export default function AdminExamsClient() {
           </Card>
         )}
       </div>
+
+      {/* Dialog jadwal + kode akses */}
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Jadwal & Kode Akses</DialogTitle>
+            <DialogDescription className="text-xs num">{editing?.title}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="opensAt" className="text-xs">Dibuka (kosong = selalu)</Label>
+              <Input id="opensAt" type="datetime-local" className="h-10 num" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="closesAt" className="text-xs">Ditutup (kosong = selalu)</Label>
+              <Input id="closesAt" type="datetime-local" className="h-10 num" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="accessCode" className="text-xs">Kode akses (kosong = tanpa kode)</Label>
+              <Input id="accessCode" className="h-10 num uppercase" placeholder="mis. NASIONAL12" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="ghost" onClick={() => setEditing(null)}>Batal</Button>
+              <Button onClick={saveEvent} disabled={saving}>
+                {saving ? "Menyimpan…" : "Simpan"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

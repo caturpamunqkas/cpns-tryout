@@ -9,6 +9,8 @@ import type { PrismaTx } from "./db";
 export class DeadlinePassedError extends Error {}
 export class SubtesOrderError extends Error {}
 export class AttemptStateError extends Error {}
+export class AccessCodeError extends Error {}
+export class ScheduleError extends Error {}
 export class GatingError extends Error {
   constructor(public reason: string) {
     super(reason === "no_package" ? "Tidak ada paket aktif" : reason === "expired" ? "Paket sudah kedaluwarsa" : "Kuota tryout habis");
@@ -33,12 +35,20 @@ function cfgKey(subtes: Subtes): keyof ExamConfig {
   return subtes.toLowerCase() as keyof ExamConfig;
 }
 
-export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now()) {
+export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now(), accessCode?: string) {
   const check = await canStartAttempt(db, userId);
   if (!check.ok) throw new GatingError(check.reason!);
 
   const exam = await db.exam.findUnique({ where: { id: examId } });
   if (!exam || !exam.published) throw new AttemptStateError("Tryout tidak ditemukan");
+
+  // Gate event tryout: jendela waktu + kode akses
+  if (exam.opensAt && now < exam.opensAt.getTime()) throw new ScheduleError("Tryout belum dibuka");
+  if (exam.closesAt && now > exam.closesAt.getTime()) throw new ScheduleError("Tryout sudah ditutup");
+  if (exam.accessCode && exam.accessCode !== (accessCode ?? "").trim()) {
+    throw new AccessCodeError("Kode akses salah");
+  }
+
   const config = JSON.parse(exam.config) as ExamConfig;
 
   return db.$transaction(async (tx) => {

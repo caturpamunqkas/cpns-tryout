@@ -13,6 +13,10 @@ export const PATCH = withAuth("ADMIN", async (req, { params }) => {
   if (typeof body?.description === "string") data.description = body.description;
   if (typeof body?.published === "boolean") data.published = body.published;
   if (body?.config && typeof body.config === "object") data.config = JSON.stringify(body.config);
+  // Event tryout: jendela waktu + kode akses (null = hapus)
+  if ("opensAt" in body) data.opensAt = body.opensAt ? new Date(body.opensAt as string) : null;
+  if ("closesAt" in body) data.closesAt = body.closesAt ? new Date(body.closesAt as string) : null;
+  if ("accessCode" in body) data.accessCode = (body.accessCode as string)?.trim() || null;
   await prisma.exam.update({ where: { id }, data });
   return json({ ok: true });
 });

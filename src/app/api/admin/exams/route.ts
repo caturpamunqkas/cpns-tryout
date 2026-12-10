@@ -21,7 +21,16 @@ export const POST = withAuth("ADMIN", async (req) => {
   const exists = await prisma.exam.findUnique({ where: { slug } });
   if (exists) return err("slug sudah dipakai", 409);
   const exam = await prisma.exam.create({
-    data: { title, slug, description: body?.description ?? "", config: JSON.stringify(config), published: false },
+    data: {
+      title,
+      slug,
+      description: body?.description ?? "",
+      config: JSON.stringify(config),
+      published: false,
+      opensAt: body?.opensAt ? new Date(body.opensAt as string) : null,
+      closesAt: body?.closesAt ? new Date(body.closesAt as string) : null,
+      accessCode: (body?.accessCode as string)?.trim() || null,
+    },
   });
   return json({ id: exam.id }, 201);
 });

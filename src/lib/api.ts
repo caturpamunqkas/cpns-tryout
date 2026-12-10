@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionFromRequest, requireRole, AuthError, type Session } from "./auth";
-import { DeadlinePassedError, SubtesOrderError, AttemptStateError, GatingError } from "./engine";
+import { DeadlinePassedError, SubtesOrderError, AttemptStateError, GatingError, AccessCodeError, ScheduleError } from "./engine";
 import { InsufficientBankError } from "./draw";
 
 type Handler = (req: Request, ctx: { session: Session; params: Record<string, string> }) => Promise<Response>;
@@ -43,6 +43,8 @@ export function mapEngineError(e: unknown): { status: number; message: string } 
   if (e instanceof DeadlinePassedError) return { status: 403, message: msg };
   if (e instanceof SubtesOrderError || e instanceof AttemptStateError) return { status: 409, message: msg };
   if (e instanceof InsufficientBankError) return { status: 409, message: msg };
+  if (e instanceof AccessCodeError) return { status: 403, message: msg };
+  if (e instanceof ScheduleError) return { status: 423, message: msg };
   if (e instanceof GatingError) return { status: 402, message: msg };
   return { status: 500, message: "Terjadi kesalahan server" };
 }
