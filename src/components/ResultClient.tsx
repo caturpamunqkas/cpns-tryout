@@ -56,13 +56,25 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
   const fmt = (ms: number) => `${Math.round(ms / 1000)}s`;
 
   return (
-    <main className="flex-1 p-8" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
+    <div className="flex-1 p-8" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
       <h1 className="text-xl font-semibold">{data.examTitle}</h1>
-      <div className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-        Skor akhir: <span className="num text-lg font-semibold" style={{ color: "var(--accent)" }}>{data.scores.final}</span>
+
+      {/* Focal: nilai akhir — display 28/600 + ekspresi bobot SKD 30/40/30 */}
+      <div className="card-hero mt-4 flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <div className="text-xs font-semibold" style={{ letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.75)" }}>
+            Nilai Akhir · bobot TWK 30 · TIU 40 · TKP 30
+          </div>
+          <div className="num mt-1" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1 }}>
+            {data.scores.final ?? "—"}
+          </div>
+        </div>
+        <div className="text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
+          Selesai {new Date(data.finishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+        </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-6">
         <ScoreBars scores={data.scores} />
       </div>
 
@@ -110,6 +122,6 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

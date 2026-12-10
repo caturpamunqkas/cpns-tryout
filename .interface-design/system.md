@@ -38,4 +38,6 @@ Control 8 · Card 12 · Modal 16 · Chip pill.
 Durasi 140-180ms, ease-out cubic-bezier(0.23,1,0.32,1), hanya transform/opacity, hormati prefers-reduced-motion. Tanpa animasi di action berulang.
 
 ## Signature
-Identitas warna subtes (TWK/TIU/TKP) mengikuti user di seluruh alur + timer tabular-nums besar sebagai focal runner.
+GARIS PASSING — setiap skor membawa garis passing grade (65/80/166) sebagai penanda vertikal DI DALAM bar-nya; delta "↑/↓ N di atas/bawah passing" (hijau/amber) di samping angka. Muncul di ScoreBars (result). Akan diterapkan juga ke graph.
+Identitas warna subtes (TWK/TIU/TKP) mengikuti di katalog → runner (badge + opsi jawaban selected) → result (bar). Timer runner: display 28/600 tabular-nums, focal halaman.
+Nilai akhir result: hero panel biru dengan label tracked "NILAI AKHIR · BOBOT TWK 30 · TIU 40 · TKP 30" + angka 34/600.

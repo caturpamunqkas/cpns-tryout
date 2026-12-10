@@ -175,17 +175,25 @@ export default function Runner({ attemptId }: { attemptId: number }) {
 
   return (
     <div className="flex-1 flex flex-col" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
-      {/* Header timer */}
+      {/* Header timer — timer adalah focal: display 28/600, warna subtes */}
       <div className="card flex items-center justify-between" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
         <div className="flex items-center gap-3">
           <span className={`badge ${state.activeSubtes === "TWK" ? "badge-twk" : state.activeSubtes === "TIU" ? "badge-tiu" : state.activeSubtes === "TKP" ? "badge-tkp" : "badge-neutral"}`}>
             {SUBTES_LABEL[state.activeSubtes ?? ""] ?? "—"}
           </span>
-          <span className="text-sm" style={{ color: "var(--muted)" }}>
-            Terjawab {answeredCount}/{activeQuestions.length}
+          <span className="text-sm" style={{ color: "var(--text-2)" }}>
+            Terjawab <span className="num font-semibold">{answeredCount}</span>/{activeQuestions.length}
           </span>
         </div>
-        <div className="num text-lg font-semibold" style={{ color: timeUp ? "var(--danger)" : "var(--text)" }}>
+        <div
+          className="num"
+          style={{
+            fontSize: 28,
+            fontWeight: 600,
+            letterSpacing: "-0.01em",
+            color: timeUp ? "var(--danger)" : "var(--text)",
+          }}
+        >
           {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
         </div>
       </div>
@@ -230,26 +238,38 @@ export default function Runner({ attemptId }: { attemptId: number }) {
           </div>
           <Markdown content={current.contentMd} images={current.images} />
           <div className="mt-5 flex flex-col gap-2">
-            {current.options.map((o) => (
-              <button
-                key={o.key}
-                onClick={() => choose(o.key)}
-                disabled={busy || timeUp}
-                className="flex items-center gap-3 rounded px-4 py-3 text-left text-sm transition-colors disabled:opacity-60"
-                style={{
-                  background: runner.answers[current.id] === o.key ? "var(--accent-tint)" : "transparent",
-                  border: `1px solid ${runner.answers[current.id] === o.key ? "var(--accent)" : "var(--border)"}`,
-                }}
-              >
-                <span
-                  className="flex items-center justify-center h-6 w-6 rounded-full text-xs font-semibold flex-shrink-0"
-                  style={{ background: runner.answers[current.id] === o.key ? "var(--accent)" : "var(--surface-raised)", color: runner.answers[current.id] === o.key ? "#fff" : "var(--muted)" }}
+            {current.options.map((o) => {
+              const selected = runner.answers[current.id] === o.key;
+              const subtesColor = current.subtes === "TWK" ? "var(--twk)" : current.subtes === "TIU" ? "var(--tiu)" : "var(--tkp)";
+              return (
+                <button
+                  key={o.key}
+                  onClick={() => choose(o.key)}
+                  disabled={busy || timeUp}
+                  className="flex items-center gap-3 px-4 py-3 text-left text-sm transition-colors disabled:opacity-60"
+                  style={{
+                    background: selected ? "var(--accent-tint)" : "var(--surface)",
+                    border: `1px solid ${selected ? subtesColor : "var(--border)"}`,
+                    borderRadius: "var(--radius-control)",
+                    transitionProperty: "background-color, border-color",
+                    transitionDuration: "var(--dur-fast)",
+                    transitionTimingFunction: "var(--ease-out)",
+                  }}
                 >
-                  {o.key}
-                </span>
-                <span>{o.text}</span>
-              </button>
-            ))}
+                  <span
+                    className="flex items-center justify-center h-6 w-6 rounded-full text-xs font-semibold flex-shrink-0"
+                    style={{
+                      background: selected ? subtesColor : "var(--surface-raised)",
+                      color: selected ? "#fff" : "var(--text-2)",
+                      transition: "background var(--dur-fast) var(--ease-out)",
+                    }}
+                  >
+                    {o.key}
+                  </span>
+                  <span>{o.text}</span>
+                </button>
+              );
+            })}
           </div>
           {timeUp && <div className="mt-4 badge badge-danger">Waktu subtes habis</div>}
           {error && <div className="mt-4 badge badge-danger">{error}</div>}

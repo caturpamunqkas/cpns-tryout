@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Specimen — CPNS Tryout</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#f4f6fa; --surface:#fff; --raised:#edf1f7;
+    --ink:#1a2438; --ink2:#4a5875; --ink3:#7b8aa5; --ink4:#a5b1c5;
+    --accent:#118eea; --accent-tint:rgba(17,142,234,.1);
+    --twk:#118eea; --twk-soft:#e3f1fd; --tiu:#7c3aed; --tiu-soft:#f0e9fd; --tkp:#16a34a; --tkp-soft:#e5f6ec;
+    --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
+    --border:rgba(26,36,56,.08); --border-strong:rgba(26,36,56,.14);
+    --r-ctrl:8px; --r-card:12px; --r-modal:16px;
+  }
+  * { margin:0; box-sizing:border-box; }
+  body { background:var(--canvas); color:var(--ink); font-family:"Plus Jakarta Sans",sans-serif; padding:24px; display:flex; flex-direction:column; gap:24px; }
+  section { display:flex; flex-direction:column; gap:10px; }
+  .sec-label { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-card); padding:20px; box-shadow:0 0 0 1px rgba(26,36,56,.03),0 1px 2px rgba(26,36,56,.05); }
+
+  /* palette */
+  .swatches { display:flex; flex-wrap:wrap; gap:8px; }
+  .sw { flex:1; min-width:110px; border-radius:var(--r-ctrl); overflow:hidden; border:1px solid var(--border); background:var(--surface); }
+  .sw-color { height:44px; }
+  .sw-meta { padding:8px 10px; font-size:11px; }
+  .sw-meta b { display:block; font-size:12px; }
+
+  /* type scale 1.25 dari 14 */
+  .type { display:flex; flex-direction:column; gap:6px; }
+  .t-display { font-size:28px; font-weight:600; letter-spacing:-.01em; }
+  .t-h2 { font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .t-h3 { font-size:18px; font-weight:600; }
+  .t-body { font-size:14px; color:var(--ink2); }
+  .t-cap { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* KPI strip */
+  .kpi { display:flex; border-radius:var(--r-card); overflow:hidden; border:1px solid var(--border); background:var(--surface); }
+  .kpi-cell { flex:1; padding:16px 20px 18px; border-left:1px solid var(--border); position:relative; }
+  .kpi-cell:first-child { border-left:none; }
+  .kpi-cell::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--c); }
+  .kpi-label { font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); }
+  .kpi-value { font-size:28px; font-weight:600; line-height:1.2; margin-top:4px; }
+
+  /* signature: bar skor dengan garis passing */
+  .pass-row { display:flex; flex-direction:column; gap:6px; }
+  .pass-head { display:flex; justify-content:space-between; align-items:baseline; }
+  .pass-name { font-size:12px; font-weight:600; }
+  .pass-score { font-size:18px; font-weight:600; }
+  .pass-max { font-size:12px; color:var(--ink3); font-weight:500; }
+  .track { position:relative; height:8px; border-radius:4px; background:var(--raised); }
+  .fill { position:absolute; inset:0 auto 0 0; border-radius:4px; }
+  .passline { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); border-radius:1px; }
+  .passline::after { content:"passing"; position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); }
+  .delta { font-size:12px; font-weight:600; }
+
+  /* buttons */
+  .btns { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .btn { display:inline-flex; align-items:center; min-height:40px; padding:0 18px; border-radius:var(--r-ctrl); font-size:14px; font-weight:600; font-family:inherit; border:none; cursor:pointer; }
+  .btn-p { background:var(--accent); color:#fff; box-shadow:0 1px 3px rgba(17,142,234,.4); }
+  .btn-s { background:var(--surface); color:var(--ink); border:1px solid var(--border-strong); }
+  .btn-d { background:var(--danger); color:#fff; }
+  .badge { display:inline-flex; align-items:center; height:24px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:600; }
+</style>
+</head>
+<body>
+
+<section>
+  <div class="sec-label">Palet — dunia lab ujian</div>
+  <div class="swatches">
+    <div class="sw"><div class="sw-color" style="background:#f4f6fa;border-bottom:1px solid var(--border)"></div><div class="sw-meta"><b>Canvas</b>#f4f6fa</div></div>
+    <div class="sw"><div class="sw-color" style="background:#1a2438"></div><div class="sw-meta"><b>Ink</b>#1a2438</div></div>
+    <div class="sw"><div class="sw-color" style="background:#118eea"></div><div class="sw-meta"><b>Accent</b>#118eea</div></div>
+    <div class="sw"><div class="sw-color" style="background:#e3f1fd"></div><div class="sw-meta"><b>TWK soft</b>#e3f1fd</div></div>
+    <div class="sw"><div class="sw-color" style="background:#f0e9fd"></div><div class="sw-meta"><b>TIU soft</b>#f0e9fd</div></div>
+    <div class="sw"><div class="sw-color" style="background:#e5f6ec"></div><div class="sw-meta"><b>TKP soft</b>#e5f6ec</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-label">Skala tipografi — ratio 1.25, weight-first</div>
+  <div class="card type">
+    <div class="t-display">Nilai akhir <span class="num">312,4</span></div>
+    <div class="t-h2">Tryout SKD Simulasi 1</div>
+    <div class="t-h3">Review Pembahasan</div>
+    <div class="t-body">Timer per subtes berjalan berurutan; setelah lanjut tidak bisa kembali.</div>
+    <div class="t-cap">Kategori: Penalaran Induktif · TIU</div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-label">KPI — angka hero, label ter-demote</div>
+  <div class="kpi">
+    <div class="kpi-cell" style="--c:var(--twk)"><div class="kpi-label">Peserta</div><div class="kpi-value num">124</div></div>
+    <div class="kpi-cell" style="--c:var(--tiu)"><div class="kpi-label">Tryout</div><div class="kpi-value num">8</div></div>
+    <div class="kpi-cell" style="--c:var(--tkp)"><div class="kpi-label">Bank Soal</div><div class="kpi-value num">2.150</div></div>
+    <div class="kpi-cell" style="--c:#ea8a0a"><div class="kpi-label">Attempt</div><div class="kpi-value num">342</div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-label">Signature — garis passing di setiap skor</div>
+  <div class="card pass-row">
+    <div class="pass-head">
+      <span class="pass-name">TWK <span class="pass-max">· max 150</span></span>
+      <span class="pass-score num" style="color:var(--ok)">98 <span class="delta" style="color:var(--ok)">↑ di atas passing</span></span>
+    </div>
+    <div class="track"><div class="fill" style="width:65.3%;background:var(--twk)"></div><div class="passline" style="left:43.3%"></div></div>
+  </div>
+  <div class="card pass-row">
+    <div class="pass-head">
+      <span class="pass-name">TIU <span class="pass-max">· max 175</span></span>
+      <span class="pass-score num" style="color:var(--warn)">78 <span class="delta" style="color:var(--warn)">4 poin di bawah passing</span></span>
+    </div>
+    <div class="track"><div class="fill" style="width:44.6%;background:var(--tiu)"></div><div class="passline" style="left:45.7%"></div></div>
+  </div>
+  <div class="card pass-row">
+    <div class="pass-head">
+      <span class="pass-name">TKP <span class="pass-max">· max 225</span></span>
+      <span class="pass-score num" style="color:var(--ok)">172 <span class="delta" style="color:var(--ok)">↑ di atas passing</span></span>
+    </div>
+    <div class="track"><div class="fill" style="width:76.4%;background:var(--tkp)"></div><div class="passline" style="left:73.8%"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-label">Kontrol & status</div>
+  <div class="card btns">
+    <button class="btn btn-p">Mulai Tryout</button>
+    <button class="btn btn-s">Lihat Pembahasan</button>
+    <button class="btn btn-d">Ya, lanjut</button>
+    <span class="badge" style="background:var(--twk-soft);color:var(--twk)">TWK</span>
+    <span class="badge" style="background:var(--tiu-soft);color:var(--tiu)">TIU</span>
+    <span class="badge" style="background:var(--tkp-soft);color:var(--tkp)">TKP</span>
+    <span class="badge" style="background:rgba(22,163,74,.1);color:var(--ok)">Lulus</span>
+    <span class="badge" style="background:rgba(220,38,38,.1);color:var(--danger)">Belum lulus</span>
+  </div>
+</section>
+
+</body>
+</html>
