@@ -1,4 +1,5 @@
 import type { PrismaClient, Prisma } from "@prisma/client";
+import { SUBTES_MAX, type Subtes } from "./config";
 
 export interface CategoryStat {
   category: string;
@@ -66,6 +67,27 @@ export async function buildTelemetrySummary(db: PrismaClient | Prisma.Transactio
   };
 
   return { categories, overall };
+}
+
+/** Perkembangan skor per subtes antar attempt (normalized 0–100), kronologis. */
+export async function buildProgressSeries(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: number
+): Promise<{ attempt: number; label: string; twk: number; tiu: number; tkp: number }[]> {
+  const attempts = await db.attempt.findMany({
+    where: { userId, status: "FINISHED", scoreFinal: { not: null } },
+    orderBy: { startedAt: "asc" },
+    select: { startedAt: true, scoreTwk: true, scoreTiu: true, scoreTkp: true },
+  });
+  const norm = (raw: number | null, k: Subtes) =>
+    raw == null ? 0 : Math.round((raw / SUBTES_MAX[k]) * 100);
+  return attempts.map((a, i) => ({
+    attempt: i + 1,
+    label: `#${i + 1}`,
+    twk: norm(a.scoreTwk, "TWK"),
+    tiu: norm(a.scoreTiu, "TIU"),
+    tkp: norm(a.scoreTkp, "TKP"),
+  }));
 }
 
 /** Panggil LLM OpenAI-compatible dengan ringkasan telemetri; return JSON AnalysisResult. */

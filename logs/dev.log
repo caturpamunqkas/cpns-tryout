@@ -34,3 +34,38 @@ See more: https://nextjs.org/docs/app/guides/local-development
  GET /app/attempt/new?examId=2 200 in 115ms (next.js: 10ms, application-code: 104ms)
  POST /api/auth/login 200 in 37ms (next.js: 0.7ms, application-code: 36ms)
  PATCH /api/admin/exams/2 200 in 462ms (next.js: 12ms, application-code: 451ms)
+✓ Compiled in 58ms
+ POST /api/auth/login 200 in 41ms (next.js: 0.7ms, application-code: 41ms)
+ POST /api/attempts 201 in 509ms (next.js: 0.7ms, application-code: 508ms)
+ POST /api/attempts/15/state 405 in 485ms (next.js: 481ms, application-code: 4ms)
+ POST /api/auth/login 200 in 41ms (next.js: 0.7ms, application-code: 40ms)
+ GET /api/attempts/15/state 200 in 550ms (next.js: 7ms, application-code: 543ms)
+ POST /api/attempts/15/enter 200 in 504ms (next.js: 495ms, application-code: 8ms)
+ POST /api/attempts/15/answer 200 in 1645ms (next.js: 478ms, application-code: 1167ms)
+ POST /api/attempts/15/answer 200 in 2.9s (next.js: 7ms, application-code: 2.9s)
+ POST /api/attempts/15/enter 200 in 502ms (next.js: 9ms, application-code: 493ms)
+ POST /api/attempts/15/enter 200 in 502ms (next.js: 12ms, application-code: 489ms)
+ POST /api/attempts/15/finish 200 in 958ms (next.js: 483ms, application-code: 476ms)
+⨯ TypeError: Cannot read properties of null (reading 'uid')
+    at AppMainLayout (src/app/app/(main)/layout.tsx:12:69)
+  10 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+  11 |   const session = await getSessionFromRequest(new Request("http://local/app", { headers: { Cookie: all } }));
+> 12 |   const user = await prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } });
+     |                                                                     ^
+  13 |
+  14 |   return (
+  15 |     <Shell {
+  digest: '3985225041'
+}
+ GET /app/graph 307 in 114ms (next.js: 4ms, application-code: 109ms)
+ GET /login 200 in 78ms (next.js: 0.7ms, application-code: 77ms)
+ GET /login 200 in 26ms (next.js: 0.6ms, application-code: 26ms)
+ POST /api/auth/login 200 in 44ms (next.js: 0.8ms, application-code: 43ms)
+ GET /app 200 in 56ms (next.js: 1.0ms, application-code: 55ms)
+ GET /app/graph 200 in 66ms (next.js: 0.6ms, application-code: 65ms)
+ GET /api/me/features 200 in 25ms (next.js: 16ms, application-code: 9ms)
+ GET /api/me/features 200 in 16ms (next.js: 0.6ms, application-code: 15ms)
+ GET /api/attempts 200 in 11ms (next.js: 0.6ms, application-code: 11ms)
+ GET /api/attempts 200 in 16ms (next.js: 0.6ms, application-code: 15ms)
+ GET /api/me/telemetry 200 in 29ms (next.js: 18ms, application-code: 11ms)
+ GET /api/me/telemetry 200 in 9ms (next.js: 0.6ms, application-code: 9ms)

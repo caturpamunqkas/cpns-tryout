@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ScoreTrend, { type TrendPoint } from "@/components/ScoreTrend";
 import CategoryAccuracy, { type CategoryStat } from "@/components/CategoryAccuracy";
+import SubtesProgress, { type ProgressPoint } from "@/components/SubtesProgress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +31,7 @@ export default function GraphClient() {
   const [trend, setTrend] = useState<TrendPoint[] | null>(null);
   const [attempts, setAttempts] = useState<AttemptItem[]>([]);
   const [cats, setCats] = useState<CategoryStat[] | null>(null);
+  const [progress, setProgress] = useState<ProgressPoint[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function GraphClient() {
       if (t.ok) {
         const tel = await t.json();
         setCats((tel.categories as CategoryStat[]) ?? []);
+        setProgress((tel.progress as ProgressPoint[]) ?? []);
       }
     })().catch(() => setError("Gagal memuat grafik"));
   }, [router]);
@@ -61,7 +64,7 @@ export default function GraphClient() {
     <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full">
       <div>
         <h1 className="text-xl font-semibold">Grafik Skor</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir & akurasi per kategori dari tryout selesai.</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir, perkembangan per subtes & akurasi per kategori.</p>
       </div>
 
       {error && (
@@ -82,6 +85,22 @@ export default function GraphClient() {
             <div className="text-sm text-muted-foreground py-10 text-center">Belum ada tryout selesai.</div>
           ) : (
             <ScoreTrend data={trend} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Perkembangan per subtes */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold">Perkembangan per Subtes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {progress === null ? (
+            <Skeleton className="h-64 w-full rounded-lg" />
+          ) : progress.length === 0 ? (
+            <div className="text-sm text-muted-foreground py-10 text-center">Belum ada data perkembangan.</div>
+          ) : (
+            <SubtesProgress data={progress} />
           )}
         </CardContent>
       </Card>

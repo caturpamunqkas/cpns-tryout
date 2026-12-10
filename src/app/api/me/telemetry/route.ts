@@ -2,9 +2,9 @@ import { prisma } from "@/lib/db";
 import { json, err } from "@/lib/api";
 import { getSessionFromRequest } from "@/lib/auth";
 import { canUseFeature } from "@/lib/gating";
-import { buildTelemetrySummary } from "@/lib/ai-analysis";
+import { buildTelemetrySummary, buildProgressSeries } from "@/lib/ai-analysis";
 
-/** Akurasi per kategori — feed grafik (Basic/Pro: score_graph). Beda dari AI analysis (Pro). */
+/** Telemetri + perkembangan — feed grafik (Basic/Pro: score_graph). */
 export async function GET(req: Request) {
   const s = await getSessionFromRequest(req);
   if (!s) return err("Harus login", 401);
@@ -12,5 +12,6 @@ export async function GET(req: Request) {
     return err("Fitur Grafik Skor tersedia di paket Basic/Pro", 403);
   }
   const summary = await buildTelemetrySummary(prisma, s.uid);
-  return json(summary);
+  const progress = await buildProgressSeries(prisma, s.uid);
+  return json({ ...summary, progress });
 }
