@@ -32,30 +32,52 @@ export default function AdminGuidesClient() {
   const fmt = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
   return (
-    <main className="p-8">
-      <h1 className="text-xl font-semibold mb-5">Panduan PDF (kisi-kisi)</h1>
+    <div className="max-w-4xl">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-base font-semibold">
+          Panduan PDF <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{guides.length}</span>
+        </h2>
+      </div>
 
       <form onSubmit={upload} className="card mb-6 flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm flex-1">
+        <label className="flex flex-col gap-1.5 text-sm">
           Judul
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
+          <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
-        <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required className="text-sm" />
-        <button type="submit" className="btn btn-primary h-9 px-4">Upload PDF</button>
+        <label className="flex flex-col gap-1.5 text-sm">
+          File PDF
+          <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required className="text-sm" />
+        </label>
+        <div>
+          <button type="submit" className="btn btn-primary px-4">Upload PDF</button>
+        </div>
       </form>
-      {msg && <div className="mb-4 badge badge-warn">{msg}</div>}
+
+      {msg && (
+        <div className="card mb-4 flex items-center gap-3" style={{ borderColor: "var(--warn)" }}>
+          <span className="badge badge-warn">Info</span>
+          <span className="text-sm" style={{ color: "var(--text-2)" }}>{msg}</span>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         {guides.map((g) => (
-          <div key={g.id} className="card flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <div className="text-sm font-medium">{g.title}</div>
-              <div className="text-xs" style={{ color: "var(--muted)" }}>{fmt(g.sizeBytes)}</div>
+          <div key={g.id} className="card flex items-center justify-between flex-wrap gap-3" style={{ padding: "14px 20px" }}>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">{g.title}</div>
+              <div className="text-xs num" style={{ color: "var(--text-3)" }}>{fmt(g.sizeBytes)}</div>
             </div>
-            <a href={`/media/guides/${g.filename}`} target="_blank" className="badge badge-accent">Lihat</a>
+            <a href={`/api/media/guides/${g.filename}`} target="_blank" className="btn btn-secondary" style={{ minHeight: 32, padding: "0 12px", fontSize: 13 }}>
+              Lihat
+            </a>
           </div>
         ))}
+        {guides.length === 0 && (
+          <div className="card text-sm text-center" style={{ color: "var(--text-3)", padding: 32 }}>
+            Belum ada panduan. Upload PDF kisi-kisi pertama di form atas.
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }

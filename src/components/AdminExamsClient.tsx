@@ -39,37 +39,57 @@ export default function AdminExamsClient() {
   }
 
   return (
-    <main className="p-8">
-      <h1 className="text-xl font-semibold mb-5">Tryout</h1>
+    <div className="max-w-4xl">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-base font-semibold">
+          Tryout <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{exams.length}</span>
+        </h2>
+      </div>
+
+      {msg && (
+        <div className="card mb-4 flex items-center gap-3" style={{ borderColor: "var(--warn)" }}>
+          <span className="badge badge-warn">Info</span>
+          <span className="text-sm" style={{ color: "var(--text-2)" }}>{msg}</span>
+        </div>
+      )}
 
       <form onSubmit={create} className="card flex flex-col gap-3 sm:flex-row sm:items-end mb-6">
-        <label className="flex flex-col gap-1 text-sm flex-1">
+        <label className="flex flex-col gap-1.5 text-sm flex-1">
           Judul
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
+          <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
-        <label className="flex flex-col gap-1 text-sm flex-1">
+        <label className="flex flex-col gap-1.5 text-sm flex-1">
           Slug
-          <input value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
+          <input className="field" value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" />
         </label>
-        <button type="submit" className="btn btn-primary h-9 px-4">Buat Tryout</button>
+        <button type="submit" className="btn btn-primary px-4">Buat Tryout</button>
       </form>
-      {msg && <div className="mb-4 badge badge-warn">{msg}</div>}
 
       <div className="flex flex-col gap-2">
         {exams.map((e) => (
-          <div key={e.id} className="card flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <div className="text-sm font-medium">{e.title}</div>
-              <div className="text-xs" style={{ color: "var(--muted)" }}>
-                {e.slug} · TWK {e.config.twk.count} / TIU {e.config.tiu.count} / TKP {e.config.tkp.count} · {e.attempts} attempt
+          <div key={e.id} className="card flex items-center justify-between flex-wrap gap-3" style={{ padding: "14px 20px" }}>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">{e.title}</div>
+              <div className="text-xs num" style={{ color: "var(--text-3)" }}>
+                {e.slug} · {e.attempts} attempt
+              </div>
+              <div className="mt-2 flex gap-2">
+                <span className="badge badge-twk">TWK {e.config.twk.count}</span>
+                <span className="badge badge-tiu">TIU {e.config.tiu.count}</span>
+                <span className="badge badge-tkp">TKP {e.config.tkp.count}</span>
               </div>
             </div>
-            <button onClick={() => toggle(e)} className={`badge ${e.published ? "badge-ok" : "badge-warn"}`} style={{ border: "none", cursor: "pointer" }}>
+            <button onClick={() => toggle(e)} className={`badge ${e.published ? "badge-ok" : "badge-neutral"}`} style={{ border: "none", cursor: "pointer", height: 32 }}>
               {e.published ? "Published" : "Draft"}
             </button>
           </div>
         ))}
+        {exams.length === 0 && (
+          <div className="card text-sm text-center" style={{ color: "var(--text-3)", padding: 32 }}>
+            Belum ada tryout. Buat tryout pertama di form atas.
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
