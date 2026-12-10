@@ -2,15 +2,29 @@ import { prisma } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getActiveUserPackage } from "@/lib/gating";
+import { cookies } from "next/headers";
 
 export const instant = false;
 
 export default async function AppHome() {
+  const cookieStore = await cookies();
+  const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+  const session = await getSessionFromRequest(new Request("http://local", { headers: { Cookie: all } }));
+  if (!session) redirect("/login");
+
   const exams = await prisma.exam.findMany({ where: { published: true }, orderBy: { createdAt: "desc" } });
+  const up = await getActiveUserPackage(prisma, session.uid);
+
   return (
     <main className="flex-1 p-8">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Katalog Tryout</h1>
+        <div className="flex items-center gap-2">
+          {up && <span className="badge badge-accent">Kuota: {up.quotaRemaining}</span>}
+          <Link href="/app/graph" className="badge badge-ok">Grafik Skor</Link>
+          <Link href="/app/analysis" className="badge badge-warn">Analisis AI</Link>
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {exams.map((exam) => {
