@@ -1,12 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 interface QRow { id: number; subtes: string; category: string; contentMd: string; active: boolean }
 interface ImportResult { inserted: number; skipped: number; errors: { row: number; field: string; message: string }[] }
 
-const SUBTES_BADGE: Record<string, string> = { TWK: "badge-twk", TIU: "badge-tiu", TKP: "badge-tkp" };
+const SUBTES_BADGE: Record<string, string> = {
+  TWK: "bg-twk-soft text-twk",
+  TIU: "bg-tiu-soft text-tiu",
+  TKP: "bg-tkp-soft text-tkp",
+};
 
 export default function AdminQuestionsClient() {
   const [questions, setQuestions] = useState<QRow[]>([]);
@@ -44,72 +55,110 @@ export default function AdminQuestionsClient() {
   const pages = Math.max(1, Math.ceil(total / perPage));
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex items-center justify-between mb-5">
+    <div className="max-w-5xl flex flex-col gap-5">
+      <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">
-          Bank Soal <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{total}</span>
+          Bank Soal <span className="num ml-1 text-sm font-medium text-muted-foreground">{total}</span>
         </h2>
       </div>
 
-      <form onSubmit={doImport} className="card mb-6 flex flex-col gap-3">
-        <div className="text-sm font-semibold">Import CSV + ZIP gambar</div>
-        <div className="flex flex-wrap gap-3 items-center">
-          <input type="file" accept=".csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required className="text-sm" />
-          <input type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files?.[0] ?? null)} className="text-sm" />
-          <button type="submit" disabled={busy} className="btn btn-primary px-4">
-            {busy ? "Mengimport…" : "Import"}
-          </button>
-        </div>
-        <div className="text-xs" style={{ color: "var(--text-3)" }}>
-          Template: <a href="/templates/questions-template.csv" download className="underline" style={{ color: "var(--accent)" }}>questions-template.csv</a> · gambar di-zip dengan nama file sesuai kolom images (dipisah ;)
-        </div>
-      </form>
+      <Card size="sm">
+        <CardContent className="flex flex-col gap-3">
+          <div className="text-sm font-semibold">Import CSV + ZIP gambar</div>
+          <form onSubmit={doImport} className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-3 items-end">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="csv" className="text-xs">CSV</Label>
+                <Input id="csv" type="file" accept=".csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required className="h-10 pt-2" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="zip" className="text-xs">ZIP gambar (opsional)</Label>
+                <Input id="zip" type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files?.[0] ?? null)} className="h-10 pt-2" />
+              </div>
+              <Button type="submit" disabled={busy} className="h-10 gap-2">
+                <Upload className="size-4" aria-hidden />
+                {busy ? "Mengimport…" : "Import"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Template:{" "}
+              <a href="/templates/questions-template.csv" download className="underline underline-offset-2 text-primary">
+                questions-template.csv
+              </a>{" "}
+              · gambar di-zip dengan nama file sesuai kolom images (dipisah ;)
+            </p>
+          </form>
+        </CardContent>
+      </Card>
 
       {report && (
-        <div className="card mb-6" style={{ borderColor: "var(--border-strong)" }}>
-          <div className="flex gap-3 text-sm flex-wrap">
-            <span className="badge badge-ok">Inserted {report.inserted}</span>
-            <span className="badge badge-accent">Skipped {report.skipped}</span>
-            <span className={`badge ${report.errors.length ? "badge-danger" : "badge-ok"}`}>Error {report.errors.length}</span>
-          </div>
-          {report.errors.length > 0 && (
-            <div className="mt-3 max-h-64 overflow-auto text-xs num" style={{ background: "var(--surface-raised)", borderRadius: "var(--radius-control)", padding: 12 }}>
-              {report.errors.map((er, i) => (
-                <div key={i} className="py-1" style={{ borderBottom: "1px solid var(--border)" }}>
-                  <span style={{ color: "var(--text-3)" }}>baris {er.row}</span> · {er.field}: {er.message}
-                </div>
-              ))}
+        <Card size="sm">
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex gap-2 flex-wrap">
+              <Badge className="bg-ok-soft text-ok ring-0 num">Inserted {report.inserted}</Badge>
+              <Badge className="bg-accent text-accent-foreground ring-0 num">Skipped {report.skipped}</Badge>
+              <Badge className={`${report.errors.length ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"} ring-0 num`}>
+                Error {report.errors.length}
+              </Badge>
             </div>
-          )}
-        </div>
+            {report.errors.length > 0 && (
+              <div className="max-h-64 overflow-auto rounded-md bg-secondary p-3 text-xs num">
+                {report.errors.map((er, i) => (
+                  <div key={i} className="py-1 border-b border-border/70 last:border-0">
+                    <span className="text-muted-foreground">baris {er.row}</span> · {er.field}: {er.message}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
-      <div className="flex flex-col gap-2">
-        {questions.map((q) => (
-          <div key={q.id} className="card flex items-center gap-3 flex-wrap" style={{ padding: "12px 20px" }}>
-            <span className={`badge ${SUBTES_BADGE[q.subtes] ?? "badge-neutral"}`}>{q.subtes}</span>
-            <span className="badge badge-neutral">{q.category}</span>
-            <span className="text-sm flex-1 min-w-[200px]" style={{ color: "var(--text-2)" }}>
-              {q.contentMd.replace(/\n/g, " ").slice(0, 80)}
-            </span>
-          </div>
-        ))}
-        {questions.length === 0 && (
-          <div className="card text-sm text-center" style={{ color: "var(--text-3)", padding: 32 }}>
-            Bank soal kosong. Import CSV pertama di form atas.
-          </div>
-        )}
-      </div>
+      <Card className="py-0 overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-20">Subtes</TableHead>
+                <TableHead className="w-40">Kategori</TableHead>
+                <TableHead>Soal</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {questions.map((q) => (
+                <TableRow key={q.id}>
+                  <TableCell>
+                    <Badge className={`${SUBTES_BADGE[q.subtes] ?? "bg-secondary"} ring-0`}>{q.subtes}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="ring-0">{q.category}</Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {q.contentMd.replace(/\n/g, " ").slice(0, 90)}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {questions.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} className="py-10 text-center text-sm text-muted-foreground">
+                    Bank soal kosong. Import CSV pertama di form atas.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {pages > 1 && (
-        <div className="mt-4 flex gap-3 items-center text-sm">
-          <button disabled={page <= 1} onClick={() => load(page - 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 10px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <ChevronLeft size={14} aria-hidden /> Prev
-          </button>
-          <span className="num" style={{ color: "var(--text-3)" }}>{page}/{pages}</span>
-          <button disabled={page >= pages} onClick={() => load(page + 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 10px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
-            Next <ChevronRight size={14} aria-hidden />
-          </button>
+        <div className="flex gap-3 items-center text-sm">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => load(page - 1)} className="gap-1">
+            <ChevronLeft className="size-4" aria-hidden /> Prev
+          </Button>
+          <span className="num text-muted-foreground">{page}/{pages}</span>
+          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => load(page + 1)} className="gap-1">
+            Next <ChevronRight className="size-4" aria-hidden />
+          </Button>
         </div>
       )}
     </div>

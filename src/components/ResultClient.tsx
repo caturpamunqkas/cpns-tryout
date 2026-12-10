@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check, X } from "lucide-react";
 import Markdown from "@/components/Markdown";
 import ScoreBars from "@/components/ScoreBars";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ResultData {
   attemptId: number;
@@ -35,6 +40,8 @@ interface ResultData {
   features: { answerKey: boolean; discussion: boolean };
 }
 
+const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "bg-tkp" };
+
 export default function ResultClient({ attemptId }: { attemptId: number }) {
   const [data, setData] = useState<ResultData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,76 +57,135 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
     })();
   }, [attemptId]);
 
-  if (error) return <div className="p-8 badge badge-danger">{error}</div>;
-  if (!data) return <div className="p-8 text-sm" style={{ color: "var(--muted)" }}>Memuat hasil…</div>;
+  if (error) {
+    return (
+      <Alert variant="destructive" className="max-w-3xl mx-auto">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="flex flex-col gap-3 max-w-3xl mx-auto w-full">
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+      </div>
+    );
+  }
 
   const fmt = (ms: number) => `${Math.round(ms / 1000)}s`;
 
   return (
-    <div className="flex-1 p-8" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
-      <h1 className="text-xl font-semibold">{data.examTitle}</h1>
-
-      {/* Focal: nilai akhir — display 28/600 + ekspresi bobot SKD 30/40/30 */}
-      <div className="card-hero mt-4 flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <div className="text-xs font-semibold" style={{ letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.75)" }}>
-            Nilai Akhir · bobot TWK 30 · TIU 40 · TKP 30
-          </div>
-          <div className="num mt-1" style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1 }}>
-            {data.scores.final ?? "—"}
-          </div>
-        </div>
-        <div className="text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
-          Selesai {new Date(data.finishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-        </div>
+    <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
+      <div>
+        <h1 className="text-xl font-semibold">{data.examTitle}</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Selesai{" "}
+          {new Date(data.finishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+        </p>
       </div>
 
-      <div className="mt-6">
-        <ScoreBars scores={data.scores} />
-      </div>
+      {/* Focal: nilai akhir — display 34/600 + ekspresi bobot SKD 30/40/30 */}
+      <Card className="bg-primary text-primary-foreground ring-0 border-0">
+        <CardContent className="flex items-end justify-between flex-wrap gap-4">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary-foreground/75">
+              Nilai Akhir · bobot TWK 30 · TIU 40 · TKP 30
+            </div>
+            <div className="num mt-1 text-[34px] font-semibold leading-[1.1]">
+              {data.scores.final ?? "—"}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {(["TWK", "TIU", "TKP"] as const).map((k) => (
+              <span
+                key={k}
+                className={`inline-flex h-6 items-center rounded-full bg-primary-foreground/20 px-2.5 text-xs font-semibold ${
+                  data.scores.pass[k] ? "" : "opacity-70"
+                }`}
+              >
+                {k} {data.scores.raw[k] ?? 0}
+              </span>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
-      <h2 className="mt-8 text-base font-semibold">Review Soal</h2>
-      <div className="mt-3 flex flex-col gap-3">
+      <ScoreBars scores={data.scores} />
+
+      <h2 className="text-base font-semibold mt-2">Review Soal</h2>
+      <div className="flex flex-col gap-3">
         {data.perQuestion.map((q) => (
-          <div key={q.order} className="card">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="badge badge-accent">#{q.order} · {q.subtes}</span>
-              {q.subtes === "TKP" ? (
-                <span className={`badge ${q.earnedScore === q.maxScore ? "badge-ok" : q.earnedScore > 0 ? "badge-warn" : "badge-danger"}`}>
-                  Skor {q.earnedScore}/{q.maxScore}
+          <Card key={q.order}>
+            <CardHeader className="gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge className={`${SUBTES_BG[q.subtes] ?? "bg-secondary"} text-primary-foreground ring-0`}>
+                  #{q.order} · {q.subtes}
+                </Badge>
+                {q.subtes === "TKP" ? (
+                  <Badge
+                    variant="secondary"
+                    className={`ring-0 gap-1 ${
+                      q.earnedScore === q.maxScore
+                        ? "bg-ok-soft text-ok"
+                        : q.earnedScore > 0
+                          ? "bg-warn-soft text-warn"
+                          : "bg-danger-soft text-danger"
+                    }`}
+                  >
+                    Skor {q.earnedScore}/{q.maxScore}
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary" className={`ring-0 gap-1 ${q.correct ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}>
+                    {q.correct ? <Check className="size-3" aria-hidden /> : <X className="size-3" aria-hidden />}
+                    {q.correct ? "Benar" : "Salah"}
+                  </Badge>
+                )}
+                <span className="num text-xs text-muted-foreground">
+                  waktu {fmt(q.durationMs)} · ganti {q.changeCount}×
                 </span>
-              ) : (
-                <span className={`badge ${q.correct ? "badge-ok" : "badge-danger"}`}>{q.correct ? "Benar" : "Salah"}</span>
-              )}
-              <span className="text-xs" style={{ color: "var(--muted)" }}>waktu {fmt(q.durationMs)} · ganti {q.changeCount}×</span>
-            </div>
-            <Markdown content={q.contentMd} images={q.images} />
-            <div className="mt-3 flex flex-col gap-1.5 text-sm">
-              {q.options.map((o) => (
-                <div
-                  key={o.key}
-                  className="flex items-center gap-2 rounded px-3 py-1.5"
-                  style={{
-                    background: o.key === q.yourChoice ? "var(--accent-tint)" : "transparent",
-                    border: `1px solid ${o.key === q.answerKey ? "var(--ok)" : "var(--border)"}`,
-                  }}
-                >
-                  <span className="text-xs font-semibold" style={{ color: "var(--muted)" }}>{o.key}.</span>
-                  <span>{o.text}</span>
-                  {o.key === q.yourChoice && <span className="badge badge-accent">Jawabanmu</span>}
-                  {data.features.answerKey && o.key === q.answerKey && <span className="badge badge-ok">Kunci</span>}
-                </div>
-              ))}
-            </div>
-            {data.features.discussion && q.discussionMd ? (
-              <div className="mt-3 p-3 rounded text-sm" style={{ background: "var(--surface-raised)" }}>
-                <div className="font-medium mb-1">Pembahasan</div>
-                <Markdown content={q.discussionMd} />
               </div>
-            ) : data.features.discussion ? null : (
-              <div className="mt-3 badge badge-warn">Pembahasan tersedia di paket Basic/Pro</div>
-            )}
-          </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <Markdown content={q.contentMd} images={q.images} />
+
+              <div className="flex flex-col gap-1.5 text-sm">
+                {q.options.map((o) => {
+                  const own = o.key === q.yourChoice;
+                  const key = o.key === q.answerKey;
+                  return (
+                    <div
+                      key={o.key}
+                      className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
+                        own ? "bg-accent" : "bg-card"
+                      } ${key ? "border-ok" : "border-border"}`}
+                    >
+                      <span className="text-xs font-semibold text-muted-foreground">{o.key}.</span>
+                      <span>{o.text}</span>
+                      {own && <Badge className="bg-accent text-accent-foreground ring-0 ml-auto">Jawabanmu</Badge>}
+                      {data.features.answerKey && key && (
+                        <Badge className="bg-ok-soft text-ok ring-0 ml-auto">Kunci</Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {data.features.discussion && q.discussionMd ? (
+                <div className="rounded-md bg-secondary p-3 text-sm">
+                  <div className="font-medium mb-1">Pembahasan</div>
+                  <Markdown content={q.discussionMd} />
+                </div>
+              ) : data.features.discussion ? null : (
+                <Alert>
+                  <AlertDescription>Pembahasan tersedia di paket Basic/Pro.</AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
         ))}
       </div>
     </div>

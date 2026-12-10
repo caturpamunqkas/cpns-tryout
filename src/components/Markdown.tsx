@@ -9,8 +9,26 @@ import remarkGfm from "remark-gfm";
  */
 export default function Markdown({ content, images }: { content: string; images?: string[] }) {
   return (
-    <div style={{ lineHeight: 1.7 }}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+    <div className="leading-7 text-[15px]">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          table: (props) => (
+            <div className="my-3 overflow-x-auto">
+              <table className="w-full border-collapse text-sm" {...props} />
+            </div>
+          ),
+          th: (props) => (
+            <th className="border border-border bg-secondary px-2.5 py-1.5 text-left font-semibold" {...props} />
+          ),
+          td: (props) => <td className="border border-border px-2.5 py-1.5 align-top" {...props} />,
+          p: (props) => <p className="mb-2.5 last:mb-0" {...props} />,
+          ul: (props) => <ul className="mb-2.5 list-disc pl-5" {...props} />,
+          ol: (props) => <ol className="mb-2.5 list-decimal pl-5" {...props} />,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
       {images && images.length > 0 && (
         <div className="flex flex-col gap-3 mt-4">
           {images.map((img) => (
@@ -19,8 +37,7 @@ export default function Markdown({ content, images }: { content: string; images?
               key={img}
               src={`/api/media/questions/${img}`}
               alt="gambar soal"
-              className="max-w-full rounded"
-              style={{ border: "1px solid var(--border)" }}
+              className="max-w-full rounded-lg border border-border"
             />
           ))}
         </div>

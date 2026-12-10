@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ScoreTrend, { type TrendPoint } from "@/components/ScoreTrend";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface AttemptItem {
   id: number;
@@ -15,7 +18,7 @@ interface AttemptItem {
 
 export default function GraphClient() {
   const router = useRouter();
-  const [trend, setTrend] = useState<TrendPoint[]>([]);
+  const [trend, setTrend] = useState<TrendPoint[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,28 +33,32 @@ export default function GraphClient() {
         .filter((a) => a.status === "FINISHED" && a.scoreFinal != null)
         .slice(0, 12)
         .reverse();
-      setTrend(finished.map((a, i) => ({
-        label: `#${i + 1}`,
-        score: a.scoreFinal ?? 0,
-      })));
+      setTrend(finished.map((a, i) => ({ label: `#${i + 1}`, score: a.scoreFinal ?? 0 })));
     })().catch(() => setError("Gagal memuat grafik"));
   }, [router]);
 
-  if (error) return <div className="p-8 badge badge-danger">{error}</div>;
-
   return (
-    <main className="flex-1 p-8" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
-      <h1 className="text-xl font-semibold">Grafik Skor</h1>
-      <div className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-        Tren skor akhir dari tryout yang sudah selesai.
+    <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
+      <div>
+        <h1 className="text-xl font-semibold">Grafik Skor</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir dari tryout yang sudah selesai.</p>
       </div>
-      <div className="card mt-5">
-        {trend.length === 0 ? (
-          <div className="text-sm" style={{ color: "var(--muted)" }}>Belum ada tryout selesai.</div>
-        ) : (
-          <ScoreTrend data={trend} />
-        )}
-      </div>
-    </main>
+
+      <Card>
+        <CardContent>
+          {error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : trend === null ? (
+            <Skeleton className="h-60 w-full rounded-lg" />
+          ) : trend.length === 0 ? (
+            <div className="text-sm text-muted-foreground py-10 text-center">Belum ada tryout selesai.</div>
+          ) : (
+            <ScoreTrend data={trend} />
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

@@ -3,8 +3,17 @@ import { getSessionFromRequest } from "@/lib/auth";
 import { startAttempt } from "@/lib/engine";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { Timer, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 
 export const instant = false;
+
+const SUBTES = [
+  { key: "twk", label: "TWK", bg: "bg-twk" },
+  { key: "tiu", label: "TIU", bg: "bg-tiu" },
+  { key: "tkp", label: "TKP", bg: "bg-tkp" },
+] as const;
 
 export default async function NewAttemptPage({
   searchParams,
@@ -34,38 +43,46 @@ export default async function NewAttemptPage({
     }
   }
 
-  const cfg = JSON.parse(exam.config);
+  const cfg = JSON.parse(exam.config) as Record<string, { count: number; durationMin: number }>;
 
   return (
-    <div className="flex-1 p-8 flex items-start justify-center">
-      <div className="card max-w-lg w-full overflow-hidden" style={{ padding: 0 }}>
-        <div className="card-hero" style={{ borderRadius: 0 }}>
-          <h1 className="text-xl font-bold">{exam.title}</h1>
-          <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.85)" }}>{exam.description}</p>
-        </div>
-        <div className="p-5">
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="subtes-card subtes-twk">
-              <div className="text-lg font-bold num">{cfg.twk.count}</div>
-              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TWK · {cfg.twk.durationMin}m</div>
+    <div className="flex items-start justify-center max-w-5xl">
+      <Card className="w-full max-w-lg">
+        <CardHeader>
+          <CardTitle className="text-lg">{exam.title}</CardTitle>
+          <CardDescription>{exam.description}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          <div className="grid grid-cols-3 gap-2.5">
+            {SUBTES.map((s) => (
+              <div key={s.key} className={`${s.bg} rounded-lg p-3 text-center text-primary-foreground`}>
+                <div className="num text-lg font-bold">{cfg[s.key].count}</div>
+                <div className="text-xs opacity-85">
+                  {s.label} · {cfg[s.key].durationMin}m
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+            <div className="flex items-start gap-2.5">
+              <Timer className="size-4 mt-0.5 shrink-0" aria-hidden />
+              <span>Timer per subtes berjalan berurutan, seperti CAT resmi.</span>
             </div>
-            <div className="subtes-card subtes-tiu">
-              <div className="text-lg font-bold num">{cfg.tiu.count}</div>
-              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TIU · {cfg.tiu.durationMin}m</div>
-            </div>
-            <div className="subtes-card subtes-tkp">
-              <div className="text-lg font-bold num">{cfg.tkp.count}</div>
-              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TKP · {cfg.tkp.durationMin}m</div>
+            <div className="flex items-start gap-2.5">
+              <Lock className="size-4 mt-0.5 shrink-0" aria-hidden />
+              <span>Soal ditarik acak. Setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.</span>
             </div>
           </div>
-          <div className="mt-4 text-sm" style={{ color: "var(--muted)" }}>
-            Soal ditarik acak. Timer per subtes berjalan berurutan; setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.
-          </div>
-          <form action={begin} className="mt-5">
-            <button type="submit" className="btn btn-primary h-11 w-full text-base">Mulai Tryout</button>
+        </CardContent>
+        <CardFooter>
+          <form action={begin} className="w-full">
+            <Button type="submit" className="h-11 w-full text-base">
+              Mulai Tryout
+            </Button>
           </form>
-        </div>
-      </div>
+        </CardFooter>
+      </Card>
     </div>
   );
 }

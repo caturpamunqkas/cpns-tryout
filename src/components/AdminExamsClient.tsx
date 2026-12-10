@@ -1,8 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
-interface ExamRow { id: number; slug: string; title: string; description: string; published: boolean; attempts: number; config: { twk: { count: number; durationMin: number }; tiu: { count: number; durationMin: number }; tkp: { count: number; durationMin: number } } }
+interface ExamRow {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  published: boolean;
+  attempts: number;
+  config: { twk: { count: number; durationMin: number }; tiu: { count: number; durationMin: number }; tkp: { count: number; durationMin: number } };
+}
 
 export default function AdminExamsClient() {
   const [exams, setExams] = useState<ExamRow[]>([]);
@@ -39,55 +54,68 @@ export default function AdminExamsClient() {
   }
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex items-center justify-between mb-5">
+    <div className="max-w-4xl flex flex-col gap-5">
+      <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">
-          Tryout <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{exams.length}</span>
+          Tryout <span className="num ml-1 text-sm font-medium text-muted-foreground">{exams.length}</span>
         </h2>
       </div>
 
       {msg && (
-        <div className="card mb-4 flex items-center gap-3" style={{ borderColor: "var(--warn)" }}>
-          <span className="badge badge-warn">Info</span>
-          <span className="text-sm" style={{ color: "var(--text-2)" }}>{msg}</span>
-        </div>
+        <Alert>
+          <AlertDescription>{msg}</AlertDescription>
+        </Alert>
       )}
 
-      <form onSubmit={create} className="card flex flex-col gap-3 sm:flex-row sm:items-end mb-6">
-        <label className="flex flex-col gap-1.5 text-sm flex-1">
-          Judul
-          <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm flex-1">
-          Slug
-          <input className="field" value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" />
-        </label>
-        <button type="submit" className="btn btn-primary px-4">Buat Tryout</button>
-      </form>
+      <Card size="sm">
+        <CardContent>
+          <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-1.5 flex-1">
+              <Label htmlFor="exam-title">Judul</Label>
+              <Input id="exam-title" className="h-10" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            </div>
+            <div className="flex flex-col gap-1.5 flex-1">
+              <Label htmlFor="exam-slug">Slug</Label>
+              <Input id="exam-slug" className="h-10" placeholder="tryout-1" value={slug} onChange={(e) => setSlug(e.target.value)} required />
+            </div>
+            <Button type="submit" className="h-10 gap-2">
+              <Plus className="size-4" aria-hidden />
+              Buat Tryout
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-2">
         {exams.map((e) => (
-          <div key={e.id} className="card flex items-center justify-between flex-wrap gap-3" style={{ padding: "14px 20px" }}>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold">{e.title}</div>
-              <div className="text-xs num" style={{ color: "var(--text-3)" }}>
-                {e.slug} · {e.attempts} attempt
+          <Card key={e.id} size="sm">
+            <CardContent className="flex items-center justify-between flex-wrap gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">{e.title}</div>
+                <div className="text-xs num text-muted-foreground">{e.slug} · {e.attempts} attempt</div>
+                <div className="mt-2 flex gap-1.5 flex-wrap">
+                  <Badge className="bg-twk text-primary-foreground ring-0">TWK {e.config.twk.count}</Badge>
+                  <Badge className="bg-tiu text-primary-foreground ring-0">TIU {e.config.tiu.count}</Badge>
+                  <Badge className="bg-tkp text-primary-foreground ring-0">TKP {e.config.tkp.count}</Badge>
+                </div>
               </div>
-              <div className="mt-2 flex gap-2">
-                <span className="badge badge-twk">TWK {e.config.twk.count}</span>
-                <span className="badge badge-tiu">TIU {e.config.tiu.count}</span>
-                <span className="badge badge-tkp">TKP {e.config.tkp.count}</span>
-              </div>
-            </div>
-            <button onClick={() => toggle(e)} className={`badge ${e.published ? "badge-ok" : "badge-neutral"}`} style={{ border: "none", cursor: "pointer", height: 32 }}>
-              {e.published ? "Published" : "Draft"}
-            </button>
-          </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => toggle(e)}
+                className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
+              >
+                {e.published ? "Published" : "Draft"}
+              </Button>
+            </CardContent>
+          </Card>
         ))}
         {exams.length === 0 && (
-          <div className="card text-sm text-center" style={{ color: "var(--text-3)", padding: 32 }}>
-            Belum ada tryout. Buat tryout pertama di form atas.
-          </div>
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              Belum ada tryout. Buat tryout pertama di form atas.
+            </CardContent>
+          </Card>
         )}
       </div>
     </div>

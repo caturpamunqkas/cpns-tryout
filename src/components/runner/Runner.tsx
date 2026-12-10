@@ -2,8 +2,14 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CircleCheck, Circle } from "lucide-react";
 import Markdown from "../Markdown";
-import { runnerReducer, initialState, type RunnerState } from "./reducer";
+import { runnerReducer, initialState } from "./reducer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 
 interface Question {
   id: number;
@@ -28,6 +34,13 @@ interface StateResponse {
 }
 
 const SUBTES_LABEL: Record<string, string> = { TWK: "TWK", TIU: "TIU", TKP: "TKP" };
+
+/** Badge identitas subtes — warna solid per subtes, teks putih */
+function SubtesBadge({ subtes }: { subtes: string | null }) {
+  if (!subtes) return <Badge variant="secondary">—</Badge>;
+  const cls = subtes === "TWK" ? "bg-twk" : subtes === "TIU" ? "bg-tiu" : subtes === "TKP" ? "bg-tkp" : "bg-secondary text-secondary-foreground";
+  return <Badge className={`${cls} text-primary-foreground ring-0`}>{SUBTES_LABEL[subtes] ?? subtes}</Badge>;
+}
 
 export default function Runner({ attemptId }: { attemptId: number }) {
   const router = useRouter();
@@ -62,13 +75,11 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attemptId, router]);
 
-  // Timer tick tiap detik
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  // Heartbeat 15s: re-poll state agar lazy-timeout server tersinkron & tidak soft-lock
   useEffect(() => {
     const t = setInterval(async () => {
       const data = await loadState();
@@ -80,7 +91,6 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attemptId, router]);
 
-  // Akumulasi durasi view per soal
   useEffect(() => {
     if (!state) return;
     const q = state.questions.find((x) => x.order === runner.currentOrder);
@@ -92,17 +102,31 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     };
   }, [runner.currentOrder, state]);
 
-  if (!state) return <div className="p-8 text-sm" style={{ color: "var(--muted)" }}>Memuat…</div>;
+  // Turunan waktu — dihitung sebelum guard agar semua hook tetap di atas
+  const deadlineMs = state?.deadlineMs ?? null;
+  const timeUpNow = deadlineMs !== null && now >= deadlineMs;
+
+  // Auto-advance saat waktu habis (sekali per deadline) — HOOK, wajib sebelum early return
+  useEffect(() => {
+    if (!state || state.finished || !timeUpNow) return;
+    if (lastDeadlineRef.current === state.deadlineMs) return;
+    lastDeadlineRef.current = state.deadlineMs;
+    advance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUpNow]);
+
+  if (!state) return <div className="p-8 text-sm text-muted-foreground">Memuat…</div>;
 
   const deadline = state.deadlineMs;
   const remaining = deadline ? Math.max(0, deadline - now) : 0;
   const mm = Math.floor(remaining / 60000);
   const ss = Math.floor((remaining % 60000) / 1000);
-  const timeUp = deadline !== null && now >= deadline;
+  const timeUp = timeUpNow;
 
   const activeQuestions = state.questions.filter((q) => q.subtes === state.activeSubtes);
   const current = activeQuestions.find((q) => q.order === runner.currentOrder) ?? activeQuestions[0];
   const answeredCount = Object.values(runner.answers).filter((a) => a !== null && a !== undefined).length;
+  const answeredPct = activeQuestions.length > 0 ? (answeredCount / activeQuestions.length) * 100 : 0;
 
   async function choose(choice: string) {
     if (!current || busy) return;
@@ -118,7 +142,6 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     setBusy(false);
   }
 
-  // Lanjut ke subtes LOCKED pertama, atau finish jika semua selesai.
   async function advance() {
     if (!state || advancingRef.current) return;
     advancingRef.current = true;
@@ -155,142 +178,134 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     }
   }
 
-  // Auto-advance saat waktu habis (sekali per deadline)
-  useEffect(() => {
-    if (!state || state.finished || !timeUp) return;
-    if (lastDeadlineRef.current === state.deadlineMs) return;
-    lastDeadlineRef.current = state.deadlineMs;
-    advance();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeUp]);
-
   if (state.finished) {
     router.replace(`/app/attempt/${attemptId}/result`);
     return null;
   }
 
-  if (!current) {
-    return <div className="p-8 text-sm" style={{ color: "var(--muted)" }}>Memuat soal…</div>;
-  }
+  if (!current) return <div className="p-8 text-sm text-muted-foreground">Memuat soal…</div>;
 
   return (
-    <div className="flex-1 flex flex-col" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
-      {/* Header timer — timer adalah focal: display 28/600, warna subtes */}
-      <div className="card flex items-center justify-between" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
+    <div className="flex flex-1 flex-col max-w-5xl mx-auto w-full">
+      {/* Header timer — timer adalah focal: display 28/600 tabular */}
+      <div className="flex items-center justify-between border-b border-border/70 px-5 py-3 bg-card">
         <div className="flex items-center gap-3">
-          <span className={`badge ${state.activeSubtes === "TWK" ? "badge-twk" : state.activeSubtes === "TIU" ? "badge-tiu" : state.activeSubtes === "TKP" ? "badge-tkp" : "badge-neutral"}`}>
-            {SUBTES_LABEL[state.activeSubtes ?? ""] ?? "—"}
+          <SubtesBadge subtes={state.activeSubtes} />
+          <span className="text-sm text-muted-foreground">
+            Terjawab <span className="num font-semibold text-foreground">{answeredCount}</span>/{activeQuestions.length}
           </span>
-          <span className="text-sm" style={{ color: "var(--text-2)" }}>
-            Terjawab <span className="num font-semibold">{answeredCount}</span>/{activeQuestions.length}
-          </span>
+          <Progress value={answeredPct} className="w-24" />
         </div>
         <div
-          className="num"
-          style={{
-            fontSize: 28,
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            color: timeUp ? "var(--danger)" : "var(--text)",
-          }}
+          className={`num text-[28px] font-semibold leading-none tracking-tight ${timeUp ? "text-destructive" : "text-foreground"}`}
+          role="timer"
+          aria-live="off"
         >
           {String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col lg:flex-row gap-4 p-4">
-        {/* Navigasi nomor soal — hanya subtes aktif */}
-        <aside className="card flex-shrink-0 lg:w-56">
-          <div className="text-xs font-medium mb-2" style={{ color: "var(--muted)" }}>Navigasi Soal</div>
-          <div className="grid grid-cols-8 lg:grid-cols-5 gap-1.5">
-            {activeQuestions.map((q) => (
-              <button
-                key={q.id}
-                onClick={() => dispatch({ type: "GOTO", order: q.order })}
-                className="h-8 rounded text-xs font-medium num"
-                style={{
-                  background: q.order === runner.currentOrder ? "var(--accent)" : runner.answers[q.id] ? "var(--accent-tint)" : "var(--surface-raised)",
-                  color: q.order === runner.currentOrder ? "#fff" : runner.answers[q.id] ? "var(--accent)" : "var(--muted)",
-                  border: "1px solid var(--border)",
-                }}
-              >
-                {q.order}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 text-[11px] leading-5" style={{ color: "var(--muted)" }}>
-            <div>▣ Terjawab</div>
-            <div>▢ Belum dijawab</div>
-            <div>Soal {state.activeSubtes} terkunci berurutan — setelah lanjut tidak bisa kembali.</div>
-          </div>
+      <div className="flex flex-1 flex-col lg:flex-row gap-4 p-4">
+        {/* Navigasi nomor soal */}
+        <aside className="shrink-0 lg:w-56">
+          <Card size="sm">
+            <CardContent className="flex flex-col gap-3">
+              <div className="text-xs font-medium text-muted-foreground">Navigasi Soal</div>
+              <div className="grid grid-cols-8 lg:grid-cols-5 gap-1.5">
+                {activeQuestions.map((q) => {
+                  const isCurrent = q.order === runner.currentOrder;
+                  const isAnswered = Boolean(runner.answers[q.id]);
+                  return (
+                    <Button
+                      key={q.id}
+                      onClick={() => dispatch({ type: "GOTO", order: q.order })}
+                      variant={isCurrent ? "default" : isAnswered ? "secondary" : "outline"}
+                      size="sm"
+                      className="num h-8 w-full px-0"
+                      aria-current={isCurrent ? "true" : undefined}
+                    >
+                      {q.order}
+                    </Button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-col gap-1.5 text-[11px] text-muted-foreground leading-4">
+                <span className="flex items-center gap-1.5">
+                  <CircleCheck className="size-3.5 text-primary" aria-hidden /> Terjawab
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Circle className="size-3.5" aria-hidden /> Belum dijawab
+                </span>
+                <span>Soal {state.activeSubtes} terkunci berurutan — setelah lanjut tidak bisa kembali.</span>
+              </div>
+            </CardContent>
+          </Card>
         </aside>
 
         {/* Kartu soal */}
-        <div className="card flex-1">
-          <div className="text-xs mb-1" style={{ color: "var(--muted)" }}>
-            Soal {current.order} ·{" "}
-            <span
-              className="font-semibold"
-              style={{ color: current.subtes === "TWK" ? "var(--twk)" : current.subtes === "TIU" ? "var(--tiu)" : "var(--tkp)" }}
-            >
-              {current.subtes}
-            </span>
-          </div>
-          <Markdown content={current.contentMd} images={current.images} />
-          <div className="mt-5 flex flex-col gap-2">
-            {current.options.map((o) => {
-              const selected = runner.answers[current.id] === o.key;
-              const subtesColor = current.subtes === "TWK" ? "var(--twk)" : current.subtes === "TIU" ? "var(--tiu)" : "var(--tkp)";
-              return (
-                <button
-                  key={o.key}
-                  onClick={() => choose(o.key)}
-                  disabled={busy || timeUp}
-                  className="flex items-center gap-3 px-4 py-3 text-left text-sm transition-colors disabled:opacity-60"
-                  style={{
-                    background: selected ? "var(--accent-tint)" : "var(--surface)",
-                    border: `1px solid ${selected ? subtesColor : "var(--border)"}`,
-                    borderRadius: "var(--radius-control)",
-                    transitionProperty: "background-color, border-color",
-                    transitionDuration: "var(--dur-fast)",
-                    transitionTimingFunction: "var(--ease-out)",
-                  }}
-                >
-                  <span
-                    className="flex items-center justify-center h-6 w-6 rounded-full text-xs font-semibold flex-shrink-0"
-                    style={{
-                      background: selected ? subtesColor : "var(--surface-raised)",
-                      color: selected ? "#fff" : "var(--text-2)",
-                      transition: "background var(--dur-fast) var(--ease-out)",
-                    }}
+        <Card className="flex-1">
+          <CardContent className="flex flex-col">
+            <div className="text-xs text-muted-foreground mb-1 num">
+              Soal {current.order} · <span className="font-semibold text-foreground">{current.subtes}</span>
+            </div>
+            <Markdown content={current.contentMd} images={current.images} />
+
+            <div className="mt-5 flex flex-col gap-2">
+              {current.options.map((o) => {
+                const selected = runner.answers[current.id] === o.key;
+                return (
+                  <button
+                    key={o.key}
+                    onClick={() => choose(o.key)}
+                    disabled={busy || timeUp}
+                    className={`flex items-center gap-3 rounded-md border px-4 py-3 text-left text-sm transition-colors disabled:opacity-60 ${
+                      selected
+                        ? "border-primary bg-accent text-foreground"
+                        : "border-border bg-card hover:bg-secondary"
+                    }`}
                   >
-                    {o.key}
-                  </span>
-                  <span>{o.text}</span>
-                </button>
-              );
-            })}
-          </div>
-          {timeUp && <div className="mt-4 badge badge-danger">Waktu subtes habis</div>}
-          {error && <div className="mt-4 badge badge-danger">{error}</div>}
-        </div>
+                    <span
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                        selected ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {o.key}
+                    </span>
+                    <span>{o.text}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {timeUp && (
+              <Alert variant="destructive" className="mt-4">
+                <AlertDescription>Waktu subtes habis.</AlertDescription>
+              </Alert>
+            )}
+            {error && (
+              <Alert variant="destructive" className="mt-4">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Footer aksi */}
-      <div className="p-4 flex justify-end">
+      <div className="flex justify-end gap-2 px-4 pb-4">
         {!confirmingNext ? (
-          <button
-            onClick={() => setConfirmingNext(true)}
-            disabled={busy}
-            className="btn btn-primary h-10 px-5"
-          >
+          <Button onClick={() => setConfirmingNext(true)} disabled={busy} className="h-10 px-5">
             Selesai & Lanjut
-          </button>
+          </Button>
         ) : (
-          <div className="flex items-center gap-2">
-            <button onClick={() => setConfirmingNext(false)} className="btn btn-secondary h-10 px-4">Kembali</button>
-            <button onClick={advance} disabled={busy} className="btn btn-danger h-10 px-5">Ya, lanjut — tidak bisa kembali</button>
-          </div>
+          <>
+            <Button variant="outline" onClick={() => setConfirmingNext(false)} className="h-10 px-4">
+              Kembali
+            </Button>
+            <Button variant="destructive" onClick={advance} disabled={busy} className="h-10 px-5">
+              Ya, lanjut — tidak bisa kembali
+            </Button>
+          </>
         )}
       </div>
     </div>

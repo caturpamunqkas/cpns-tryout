@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ClipboardList } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,48 +35,57 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6" style={{ background: "var(--bg)" }}>
-      <div className="w-full flex flex-col gap-4" style={{ maxWidth: 380 }}>
-        {/* Hero: identitas produk */}
-        <div className="card-hero text-center">
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em" }}>CPNS Tryout</div>
-          <div className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.8)" }}>
-            Simulasi CAT SKD — TWK · TIU · TKP
+    <main className="flex flex-1 items-center justify-center p-6">
+      <Card className="w-full max-w-[380px]">
+        <CardHeader className="gap-3">
+          <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <ClipboardList className="size-5" aria-hidden />
           </div>
-        </div>
-
-        <form onSubmit={submit} className="card flex flex-col gap-4">
-          {error && <span className="badge badge-danger self-start">{error}</span>}
-          <label className="flex flex-col gap-1.5 text-sm">
-            Email
-            <input
-              className="field"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            Password
-            <input
-              className="field"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={loading} className="btn btn-primary w-full">
-            {loading ? "Memproses…" : "Masuk"}
-          </button>
-          <div className="text-xs text-center" style={{ color: "var(--text-3)" }}>
-            Akun dibuat oleh administrator.
+          <div>
+            <CardTitle className="text-lg">CPNS Tryout</CardTitle>
+            <CardDescription>Simulasi CAT SKD — TWK · TIU · TKP</CardDescription>
           </div>
-        </form>
-      </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                required
+                autoComplete="email"
+                className="h-10"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                autoComplete="current-password"
+                className="h-10"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <Button type="submit" disabled={loading} className="h-10 w-full">
+              {loading ? "Memproses…" : "Masuk"}
+            </Button>
+            <p className="text-xs text-center text-muted-foreground">
+              Akun dibuat oleh administrator.
+            </p>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }

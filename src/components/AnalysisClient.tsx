@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 
 interface Analysis {
   overview: string;
@@ -9,10 +16,10 @@ interface Analysis {
   recommendations: string[];
 }
 
-const LEVEL_STYLE: Record<string, string> = {
-  kuat: "badge-ok",
-  sedang: "badge-warn",
-  lemah: "badge-danger",
+const LEVEL_BADGE: Record<string, string> = {
+  kuat: "bg-ok-soft text-ok ring-0",
+  sedang: "bg-warn-soft text-warn ring-0",
+  lemah: "bg-danger-soft text-danger ring-0",
 };
 
 export default function AnalysisClient() {
@@ -33,44 +40,70 @@ export default function AnalysisClient() {
 
   useEffect(() => { load(); }, [router]);
 
-  if (loading) return <div className="p-8 text-sm" style={{ color: "var(--muted)" }}>Menganalisis perilaku belajar…</div>;
-  if (error) return <div className="p-8 badge badge-danger">{error}</div>;
-
   return (
-    <main className="flex-1 p-8" style={{ maxWidth: 960, margin: "0 auto", width: "100%" }}>
+    <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Analisis AI</h1>
-        <button onClick={load} className="badge badge-accent" style={{ border: "none", cursor: "pointer" }}>
+        <div>
+          <h1 className="text-xl font-semibold">Analisis AI</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Pola perilaku belajar dari riwayat tryout Anda.</p>
+        </div>
+        <Button variant="outline" size="sm" className="gap-2" onClick={load} disabled={loading}>
+          <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
           Regenerasi
-        </button>
+        </Button>
       </div>
-      <p className="text-sm mt-2" style={{ color: "var(--muted)" }}>{data?.overview}</p>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {data?.categories.map((c) => (
-          <div key={c.name} className="card">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">{c.name}</span>
-              <span className={`badge ${LEVEL_STYLE[c.level] ?? "badge-accent"}`}>{c.level}</span>
-            </div>
-            <p className="text-sm mt-2" style={{ color: "var(--muted)" }}>{c.note}</p>
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {loading && !data ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-24 rounded-xl" />
           </div>
-        ))}
-      </div>
-
-      {data?.recommendations && data.recommendations.length > 0 && (
+        </div>
+      ) : (
         <>
-          <h2 className="mt-6 text-base font-semibold">Rekomendasi</h2>
-          <ul className="mt-2 flex flex-col gap-2">
-            {data.recommendations.map((r, i) => (
-              <li key={i} className="card flex gap-3 text-sm">
-                <span className="badge badge-accent">{i + 1}</span>
-                <span>{r}</span>
-              </li>
+          <p className="text-sm text-muted-foreground leading-6">{data?.overview}</p>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {data?.categories.map((c) => (
+              <Card key={c.name} size="sm">
+                <CardContent className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{c.name}</span>
+                    <Badge className={LEVEL_BADGE[c.level] ?? "bg-accent text-accent-foreground ring-0"}>{c.level}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{c.note}</p>
+                </CardContent>
+              </Card>
             ))}
-          </ul>
+          </div>
+
+          {data?.recommendations && data.recommendations.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h2 className="text-base font-semibold">Rekomendasi</h2>
+              <Separator />
+              <ul className="flex flex-col gap-2 mt-1">
+                {data.recommendations.map((r, i) => (
+                  <li key={i} className="flex gap-3 text-sm items-start">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground num">
+                      {i + 1}
+                    </span>
+                    <span className="pt-0.5">{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
-    </main>
+    </div>
   );
 }

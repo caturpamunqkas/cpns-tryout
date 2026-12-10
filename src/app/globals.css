@@ -2,10 +2,9 @@
 @import "../theme.css";
 
 /* ============================================================
-   Bridge: token system.md (interface-design) -> konvensi shadcn
-   Tema light "ruang ujian yang tenang" — satu hue, warna solid.
-   Sumber kebenaran tetap src/theme.css; mapping ini hanya alias
-   agar komponen ui/ (Button, Dialog, Table...) mengikuti system.md.
+   Bridge: token system.md (theme.css) -> konvensi shadcn/Tailwind v4.
+   Sumber kebenaran tetap src/theme.css; di sini hanya alias sehingga
+   komponen src/components/ui/* dan utility Tailwind mengikuti system.md.
    ============================================================ */
 :root {
   --background: var(--bg);
@@ -25,13 +24,10 @@
   --secondary-foreground: var(--text);
 
   --muted: var(--surface-raised);
-  --muted-foreground: var(--text-2);
+  --muted-foreground: var(--text-3);
 
   --destructive: var(--danger);
   --destructive-foreground: #ffffff;
-
-  --success: var(--ok);
-  --warning: var(--warn);
 
   --border: rgba(26, 36, 56, 0.08);
   --input: rgba(26, 36, 56, 0.14);
@@ -45,6 +41,8 @@
 }
 
 @theme inline {
+  --font-sans: var(--font);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -64,6 +62,26 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /* identitas subtes — bg-twk, text-tiu, border-tkp ... */
+  --color-twk: var(--twk);
+  --color-twk-soft: var(--twk-soft);
+  --color-tiu: var(--tiu);
+  --color-tiu-soft: var(--tiu-soft);
+  --color-tkp: var(--tkp);
+  --color-tkp-soft: var(--tkp-soft);
+
+  /* status */
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-tint);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-tint);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-tint);
+
+  /* surface tambahan */
+  --color-raised: var(--surface-raised);
+
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);

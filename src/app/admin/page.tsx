@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { Card, CardContent } from "@/components/ui/card";
+import { Users, ClipboardList, FileText, Activity, Package } from "lucide-react";
 
 export const instant = false;
 
@@ -12,23 +14,30 @@ export default async function AdminHome() {
   ]);
 
   const stats = [
-    { label: "Peserta", value: users, color: "var(--twk)" },
-    { label: "Tryout", value: exams, color: "var(--tiu)" },
-    { label: "Bank Soal", value: questions, color: "var(--tkp)" },
-    { label: "Attempt", value: attempts, color: "var(--orange)" },
-    { label: "Paket Aktif", value: packages, color: "var(--red)" },
+    { label: "Peserta", value: users, icon: Users },
+    { label: "Tryout", value: exams, icon: ClipboardList },
+    { label: "Bank Soal", value: questions, icon: FileText },
+    { label: "Attempt", value: attempts, icon: Activity },
+    { label: "Paket Aktif", value: packages, icon: Package },
   ];
 
   return (
-    <div className="flex-1 p-2">
-      {/* Strip KPI dengan top-bar warna solid per segmen */}
-      <div className="kpi-strip">
-        {stats.map((s) => (
-          <div key={s.label} className="kpi-cell" style={{ "--kpi-color": s.color } as React.CSSProperties}>
-            <div className="kpi-label">{s.label}</div>
-            <div className="kpi-value num mt-1">{s.value}</div>
-          </div>
-        ))}
+    <div className="max-w-5xl">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {stats.map((s) => {
+          const Icon = s.icon;
+          return (
+            <Card key={s.label} size="sm">
+              <CardContent className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em]">{s.label}</span>
+                  <Icon className="size-4" aria-hidden />
+                </div>
+                <div className="num text-[28px] font-semibold leading-none">{s.value}</div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

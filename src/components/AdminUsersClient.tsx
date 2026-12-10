@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 
 interface UserRow {
   id: number;
@@ -63,58 +69,69 @@ export default function AdminUsersClient() {
   }
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex items-center justify-between mb-5">
+    <div className="max-w-4xl flex flex-col gap-5">
+      <div className="flex items-baseline justify-between">
         <h2 className="text-base font-semibold">
-          Peserta <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{users.length}</span>
+          Peserta <span className="num ml-1 text-sm font-medium text-muted-foreground">{users.length}</span>
         </h2>
       </div>
 
       {msg && (
-        <div className="card mb-4 flex items-center gap-3" style={{ borderColor: "var(--warn)" }}>
-          <span className="badge badge-warn">Info</span>
-          <span className="text-sm num" style={{ color: "var(--text-2)" }}>{msg}</span>
-        </div>
+        <Alert>
+          <AlertDescription className="num">{msg}</AlertDescription>
+        </Alert>
       )}
 
-      <form onSubmit={create} className="card flex flex-col gap-3 sm:flex-row sm:items-end mb-6">
-        <label className="flex flex-col gap-1.5 text-sm flex-1">
-          Nama
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm flex-1">
-          Email
-          <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <Button type="submit" className="px-4">Buat Akun</Button>
-      </form>
+      <Card size="sm">
+        <CardContent>
+          <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex flex-col gap-1.5 flex-1">
+              <Label htmlFor="new-name">Nama</Label>
+              <Input id="new-name" className="h-10" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div className="flex flex-col gap-1.5 flex-1">
+              <Label htmlFor="new-email">Email</Label>
+              <Input id="new-email" type="email" className="h-10" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <Button type="submit" className="h-10 gap-2">
+              <UserPlus className="size-4" aria-hidden />
+              Buat Akun
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-2">
         {users.map((u) => (
-          <div key={u.id} className="card flex items-center justify-between flex-wrap gap-3" style={{ padding: "14px 20px" }}>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold">{u.name}</div>
-              <div className="text-xs num" style={{ color: "var(--text-3)" }}>{u.email}</div>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {u.packages.map((p) => (
-                <span key={p.id} className="badge badge-accent">{p.name} · {p.quotaRemaining}</span>
-              ))}
-              {u.packages.length === 0 && <span className="badge badge-neutral">Belum aktif</span>}
-              <Button variant="outline" size="sm" className="h-8 px-3 text-[13px]" onClick={() => setActivate({ id: u.id, email: u.email })}>
-                Aktivasi
-              </Button>
-            </div>
-          </div>
+          <Card key={u.id} size="sm">
+            <CardContent className="flex items-center justify-between flex-wrap gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold truncate">{u.name}</div>
+                <div className="text-xs num text-muted-foreground truncate">{u.email}</div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {u.packages.map((p) => (
+                  <Badge key={p.id} className="bg-accent text-accent-foreground ring-0 num">
+                    {p.name} · {p.quotaRemaining}
+                  </Badge>
+                ))}
+                {u.packages.length === 0 && <Badge variant="secondary">Belum aktif</Badge>}
+                <Button variant="outline" size="sm" onClick={() => setActivate({ id: u.id, email: u.email })}>
+                  Aktivasi
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         ))}
         {users.length === 0 && (
-          <div className="card text-sm text-center" style={{ color: "var(--text-3)", padding: 32 }}>
-            Belum ada peserta. Buat akun pertama di form atas.
-          </div>
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              Belum ada peserta. Buat akun pertama di form atas.
+            </CardContent>
+          </Card>
         )}
       </div>
 
-      {/* Aktivasi paket — Dialog shadcn/Base UI: focus trap, Escape, ARIA lengkap */}
       <Dialog open={activate !== null} onOpenChange={(open) => !open && setActivate(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -123,23 +140,17 @@ export default function AdminUsersClient() {
           </DialogHeader>
           <div className="flex flex-col gap-2">
             {PACKAGES.map((p) => (
-              <button
+              <Button
                 key={p.code}
+                variant="outline"
                 onClick={() => doActivate(p.code)}
-                className="flex items-center justify-between px-4 text-sm font-medium hover:bg-muted/60"
-                style={{
-                  minHeight: 40,
-                  borderRadius: "var(--radius-control)",
-                  border: "1px solid var(--border)",
-                  background: "var(--surface-raised)",
-                  cursor: "pointer",
-                }}
+                className="h-10 justify-between px-4 font-medium"
               >
                 <span>{p.label}</span>
-                <span className="num text-xs" style={{ color: "var(--text-3)" }}>{p.quota} tryout</span>
-              </button>
+                <span className="num text-xs text-muted-foreground">{p.quota} tryout</span>
+              </Button>
             ))}
-            <Button variant="outline" className="mt-2" onClick={() => setActivate(null)}>Batal</Button>
+            <Button variant="ghost" className="mt-1" onClick={() => setActivate(null)}>Batal</Button>
           </div>
         </DialogContent>
       </Dialog>

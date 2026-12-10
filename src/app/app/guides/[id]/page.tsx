@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { getSessionFromRequest } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
 
 export const instant = false;
 
@@ -17,9 +18,18 @@ export default async function GuideViewPage({ params }: { params: Promise<{ id: 
   if (!guide || !guide.visible) notFound();
 
   return (
-    <div className="flex-1 p-4 flex flex-col" style={{ maxWidth: 1100, margin: "0 auto", width: "100%" }}>
-      <div className="mb-3 text-sm font-medium">{guide.title}</div>
-      <iframe src={`/api/media/guides/${guide.filename}`} className="flex-1 rounded w-full" style={{ border: "1px solid var(--border)", minHeight: "80vh" }} title={guide.title} />
+    <div className="flex flex-col gap-3 max-w-[1100px] mx-auto w-full">
+      <h1 className="text-sm font-medium">{guide.title}</h1>
+      <Card className="p-0 overflow-hidden">
+        <CardContent className="p-0">
+          <iframe
+            src={`/api/media/guides/${guide.filename}`}
+            className="w-full"
+            style={{ minHeight: "80vh", border: "none" }}
+            title={guide.title}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }
