@@ -41,9 +41,7 @@ export default function AdminGuidesClient() {
           <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
         </label>
         <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required className="text-sm" />
-        <button type="submit" className="h-9 rounded px-4 text-sm font-medium text-white" style={{ background: "var(--accent)" }}>
-          Upload PDF
-        </button>
+        <button type="submit" className="btn btn-primary h-9 px-4">Upload PDF</button>
       </form>
       {msg && <div className="mb-4 badge badge-warn">{msg}</div>}
 

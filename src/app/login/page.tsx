@@ -60,12 +60,7 @@ export default function LoginPage() {
             style={{ border: "1px solid var(--border)" }}
           />
         </label>
-        <button
-          type="submit"
-          disabled={loading}
-          className="h-9 rounded text-sm font-medium text-white disabled:opacity-50"
-          style={{ background: "var(--accent)" }}
-        >
+        <button type="submit" disabled={loading} className="btn btn-primary h-9 w-full">
           {loading ? "Memproses…" : "Masuk"}
         </button>
       </form>

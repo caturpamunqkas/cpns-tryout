@@ -49,7 +49,7 @@ export default function AdminQuestionsClient() {
         <div className="flex flex-wrap gap-3 items-center">
           <input type="file" accept=".csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required className="text-sm" />
           <input type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files?.[0] ?? null)} className="text-sm" />
-          <button type="submit" disabled={busy} className="h-9 rounded px-4 text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--accent)" }}>
+          <button type="submit" disabled={busy} className="btn btn-primary h-9 px-4">
             {busy ? "Mengimport…" : "Import"}
           </button>
         </div>

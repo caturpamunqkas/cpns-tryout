@@ -51,9 +51,7 @@ export default function AdminExamsClient() {
           Slug
           <input value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
         </label>
-        <button type="submit" className="h-9 rounded px-4 text-sm font-medium text-white" style={{ background: "var(--accent)" }}>
-          Buat Tryout
-        </button>
+        <button type="submit" className="btn btn-primary h-9 px-4">Buat Tryout</button>
       </form>
       {msg && <div className="mb-4 badge badge-warn">{msg}</div>}
 

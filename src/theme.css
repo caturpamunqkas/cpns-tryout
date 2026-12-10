@@ -1,18 +1,37 @@
-/* CPNS Tryout — tema dashboard gelap-kartu (preferensi user: slate #0b1120, aksen #118eea) */
+/* CPNS Tryout — tema dashboard gelap (app-screen rules: warna pada data, bukan chrome) */
 :root {
+  /* ground & surfaces (brand slate, dipertahankan) */
   --bg: #0b1120;
   --surface: #111a2e;
-  --surface-raised: #16203a;
+  --surface-raised: #182238;
+  --active: #1c2942;
+
+  /* ink bertingkat (lantai 4.5:1 pada surface) */
+  --text: #e6edf7;
+  --muted: #94a3b8;
+  --faint: #7c8aa0;
+
+  /* aksen = DATA + satu kontrol seleksi saja, bukan chrome */
   --accent: #118eea;
-  --accent-tint: rgba(17, 142, 234, 0.14);
-  --muted: #64748b;
-  --text: #e2e8f0;
-  --border: #1e293b;
-  --ok: #22c55e;
-  --warn: #f59e0b;
-  --danger: #ef4444;
-  --radius-card: 10px;
+  --accent-tint: rgba(17, 142, 234, 0.15);
+
+  /* garis & kontrol */
+  --border: #1e2c48;
+  --control: #33415e;
+  --grid: #22304d;
+
+  /* status */
+  --ok: #3fc07a;      --ok-tint: rgba(63, 192, 122, 0.14);
+  --warn: #f0a020;    --warn-tint: rgba(240, 160, 32, 0.14);
+  --danger: #e5566f;  --danger-tint: rgba(229, 86, 111, 0.14);
+
+  /* primary = inverted (putih, label gelap); bukan aksen */
+  --primary: #e6edf7;
+  --primary-ink: #0b1120;
+
+  --radius-card: 8px;
   --radius-control: 6px;
+  --radius-chip: 4px;
   --gap: 16px;
   --card-pad: 20px;
   --font: "Inter", system-ui, -apple-system, sans-serif;
@@ -24,6 +43,7 @@ body {
   font-family: var(--font);
 }
 
+/* Panel datar: 1px border, tanpa shadow */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -31,20 +51,58 @@ body {
   padding: var(--card-pad);
 }
 
+/* KPI / angka: type, bukan tile berbingkai */
+.num { font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; }
+
+/* Tombol */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border: 1px solid var(--primary);
+}
+.btn-primary:hover:not(:disabled) { filter: brightness(0.92); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--control);
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--muted); }
+
+.btn-danger {
+  background: var(--danger);
+  color: #0b1120;
+  border: 1px solid var(--danger);
+}
+
+/* Badge status: hue di atas tint gelap (pola dark) */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 22px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
+  flex: none;
 }
-.badge-ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); }
-.badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
-.badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+.badge-ok { background: var(--ok-tint); color: var(--ok); }
+.badge-warn { background: var(--warn-tint); color: var(--warn); }
+.badge-danger { background: var(--danger-tint); color: var(--danger); }
 .badge-accent { background: var(--accent-tint); color: var(--accent); }
-
-.num { font-variant-numeric: tabular-nums; }
+.badge-neutral { background: var(--surface-raised); color: var(--muted); }

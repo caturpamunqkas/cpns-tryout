@@ -61,9 +61,7 @@ export default function AdminUsersClient() {
           Email
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
         </label>
-        <button type="submit" className="h-9 rounded px-4 text-sm font-medium text-white" style={{ background: "var(--accent)" }}>
-          Buat Akun
-        </button>
+        <button type="submit" className="btn btn-primary h-9 px-4">Buat Akun</button>
       </form>
       {msg && <div className="mb-4 badge badge-warn">{msg}</div>}
 

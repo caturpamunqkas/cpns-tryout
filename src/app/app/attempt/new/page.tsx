@@ -59,9 +59,7 @@ export default async function NewAttemptPage({
           Soal ditarik acak. Timer per subtes berjalan berurutan; setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.
         </div>
         <form action={begin} className="mt-5">
-          <button type="submit" className="h-10 w-full rounded text-sm font-medium text-white" style={{ background: "var(--accent)" }}>
-            Mulai Tryout
-          </button>
+          <button type="submit" className="btn btn-primary h-10 w-full">Mulai Tryout</button>
         </form>
       </div>
     </main>

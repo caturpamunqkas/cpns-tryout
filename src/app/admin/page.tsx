@@ -21,12 +21,27 @@ export default async function AdminHome() {
 
   return (
     <main className="p-8">
-      <h1 className="text-xl font-semibold mb-5">Ringkasan</h1>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {stats.map((s) => (
-          <div key={s.label} className="card">
-            <div className="text-2xl font-semibold num" style={{ color: "var(--accent)" }}>{s.value}</div>
+      <h1 className="mb-1" style={{ fontSize: 24, fontWeight: 600 }}>Ringkasan</h1>
+      <div className="text-sm mb-6" style={{ color: "var(--muted)" }}>
+        Kondisi bank soal dan peserta saat ini.
+      </div>
+
+      {/* Satu strip KPI terbagi garis, angka di ink (bukan accent) */}
+      <div
+        className="flex flex-wrap"
+        style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-card)", background: "var(--surface)" }}
+      >
+        {stats.map((s, i) => (
+          <div
+            key={s.label}
+            className="flex-1 min-w-[140px]"
+            style={{
+              padding: "16px 20px",
+              borderLeft: i > 0 ? "1px solid var(--border)" : "none",
+            }}
+          >
             <div className="text-sm" style={{ color: "var(--muted)" }}>{s.label}</div>
+            <div className="num mt-1" style={{ fontSize: 24, fontWeight: 600 }}>{s.value}</div>
           </div>
         ))}
       </div>

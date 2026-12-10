@@ -215,19 +215,14 @@ export default function Runner({ attemptId }: { attemptId: number }) {
           <button
             onClick={() => setConfirmingNext(true)}
             disabled={timeUp && state.subtesState.find((s) => s.subtes === state.activeSubtes)?.status === "ACTIVE"}
-            className="h-10 rounded px-5 text-sm font-medium text-white"
-            style={{ background: "var(--accent)" }}
+            className="btn btn-primary h-10 px-5"
           >
             Selesai & Lanjut
           </button>
         ) : (
           <div className="flex items-center gap-2">
-            <button onClick={() => setConfirmingNext(false)} className="h-10 rounded px-4 text-sm" style={{ border: "1px solid var(--border)" }}>
-              Kembali
-            </button>
-            <button onClick={nextSubtes} disabled={busy} className="h-10 rounded px-5 text-sm font-medium text-white disabled:opacity-50" style={{ background: "var(--danger)" }}>
-              Ya, lanjut — tidak bisa kembali
-            </button>
+            <button onClick={() => setConfirmingNext(false)} className="btn btn-secondary h-10 px-4">Kembali</button>
+            <button onClick={nextSubtes} disabled={busy} className="btn btn-danger h-10 px-5">Ya, lanjut — tidak bisa kembali</button>
           </div>
         )}
       </div>

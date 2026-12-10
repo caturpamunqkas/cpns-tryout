@@ -30,7 +30,7 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
             <div className="mt-2 h-2 rounded" style={{ background: "var(--surface-raised)" }}>
               <div
                 className="h-2 rounded"
-                style={{ width: `${pct}%`, background: pass ? "var(--ok)" : "var(--accent)" }}
+                style={{ width: `${pct}%`, background: pass ? "var(--ok)" : "var(--danger)" }}
               />
             </div>
           </div>
