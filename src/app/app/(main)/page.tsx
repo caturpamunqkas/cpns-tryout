@@ -17,8 +17,8 @@ export default async function AppHome() {
   const up = await getActiveUserPackage(prisma, session.uid);
 
   return (
-    <main className="flex-1 p-8">
-      {/* Hero gradien dengan sapaan + kuota */}
+    <div className="flex-1 p-8">
+      {/* Hero panel biru solid */}
       <div className="card-hero flex items-center justify-between flex-wrap gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Katalog Tryout</h1>
@@ -47,7 +47,7 @@ export default async function AppHome() {
         {exams.map((exam) => {
           const cfg = JSON.parse(exam.config);
           return (
-            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="package-card card block transition-transform hover:-translate-y-0.5" style={{ "--pkg-grad": "var(--grad-primary)" } as React.CSSProperties}>
+            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="package-card card block transition-transform hover:-translate-y-0.5" style={{ "--pkg-color": "var(--blue)" } as React.CSSProperties}>
               <div className="text-base font-bold mt-1">{exam.title}</div>
               <div className="text-sm mt-1" style={{ color: "var(--muted)" }}>{exam.description}</div>
               <div className="mt-4 grid grid-cols-3 gap-2">
@@ -68,6 +68,6 @@ export default async function AppHome() {
           );
         })}
       </div>
-    </main>
+    </div>
   );
 }

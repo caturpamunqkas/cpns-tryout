@@ -37,7 +37,7 @@ export default async function NewAttemptPage({
   const cfg = JSON.parse(exam.config);
 
   return (
-    <main className="flex-1 p-8 flex items-start justify-center">
+    <div className="flex-1 p-8 flex items-start justify-center">
       <div className="card max-w-lg w-full overflow-hidden" style={{ padding: 0 }}>
         <div className="card-hero" style={{ borderRadius: 0 }}>
           <h1 className="text-xl font-bold">{exam.title}</h1>
@@ -66,6 +66,6 @@ export default async function NewAttemptPage({
           </form>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

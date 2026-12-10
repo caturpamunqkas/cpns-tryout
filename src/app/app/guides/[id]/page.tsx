@@ -17,9 +17,9 @@ export default async function GuideViewPage({ params }: { params: Promise<{ id: 
   if (!guide || !guide.visible) notFound();
 
   return (
-    <main className="flex-1 p-4 flex flex-col" style={{ maxWidth: 1100, margin: "0 auto", width: "100%" }}>
+    <div className="flex-1 p-4 flex flex-col" style={{ maxWidth: 1100, margin: "0 auto", width: "100%" }}>
       <div className="mb-3 text-sm font-medium">{guide.title}</div>
       <iframe src={`/api/media/guides/${guide.filename}`} className="flex-1 rounded w-full" style={{ border: "1px solid var(--border)", minHeight: "80vh" }} title={guide.title} />
-    </main>
+    </div>
   );
 }

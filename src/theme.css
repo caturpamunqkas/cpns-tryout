@@ -1,4 +1,4 @@
-/* CPNS Tryout — tema vibrant LIGHT (AyoCPNS-inspired): gradien, kartu berwarna, energik di atas dasar terang */
+/* CPNS Tryout — tema vibrant LIGHT, warna solid (tanpa gradien), sidebar + header layout */
 :root {
   /* ground & surfaces */
   --bg: #f4f7fb;
@@ -15,21 +15,20 @@
   --accent: #118eea;
   --accent-tint: rgba(17, 142, 234, 0.1);
 
-  /* gradien signature */
-  --grad-primary: linear-gradient(135deg, #118eea 0%, #6366f1 100%);
-  --grad-hero: linear-gradient(135deg, #0f4c9e 0%, #118eea 45%, #8b5cf6 100%);
-  --grad-success: linear-gradient(135deg, #16a34a 0%, #4ade80 100%);
-  --grad-warm: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
-  --grad-danger: linear-gradient(135deg, #dc2626 0%, #f43f5e 100%);
-  --grad-violet: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+  /* warna solid identitas */
+  --blue: #118eea;
+  --violet: #7c3aed;
+  --green: #16a34a;
+  --orange: #ea8a0a;
+  --red: #dc2626;
 
   /* warna subtes — identitas per subtes */
   --twk: #118eea;
-  --twk-grad: linear-gradient(135deg, #118eea 0%, #38bdf8 100%);
-  --tiu: #8b5cf6;
-  --tiu-grad: linear-gradient(135deg, #7c3aed 0%, #c084fc 100%);
-  --tkp: #22c55e;
-  --tkp-grad: linear-gradient(135deg, #16a34a 0%, #4ade80 100%);
+  --twk-soft: #e3f1fd;
+  --tiu: #7c3aed;
+  --tiu-soft: #f0e9fd;
+  --tkp: #16a34a;
+  --tkp-soft: #e5f6ec;
 
   /* garis & kontrol */
   --border: #dbe3ef;
@@ -47,6 +46,12 @@
   --gap: 16px;
   --card-pad: 20px;
   --font: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* sidebar gelap */
+  --sidebar-bg: #17223b;
+  --sidebar-text: #aab6cc;
+  --sidebar-text-active: #ffffff;
+  --sidebar-border: #253352;
 }
 
 body {
@@ -64,14 +69,14 @@ body {
   box-shadow: 0 1px 3px rgba(23, 34, 59, 0.06);
 }
 
-/* Kartu gradien (hero header dalam card) */
+/* Hero header: panel biru solid (bukan gradien) */
 .card-hero {
-  background: var(--grad-hero);
+  background: var(--blue);
   border: none;
   border-radius: var(--radius-card);
-  padding: 28px;
+  padding: 26px;
   color: #fff;
-  box-shadow: 0 8px 24px rgba(17, 100, 234, 0.25);
+  box-shadow: 0 4px 14px rgba(17, 142, 234, 0.25);
 }
 
 /* KPI / angka */
@@ -92,10 +97,10 @@ td.num, th.num { text-align: right; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
 .btn-primary {
-  background: var(--grad-primary);
+  background: var(--accent);
   color: #fff;
   border: none;
-  box-shadow: 0 4px 14px rgba(17, 142, 234, 0.35);
+  box-shadow: 0 3px 10px rgba(17, 142, 234, 0.3);
 }
 .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 
@@ -107,7 +112,7 @@ td.num, th.num { text-align: right; }
 .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
 .btn-danger {
-  background: var(--grad-danger);
+  background: var(--danger);
   color: #fff;
   border: none;
 }
@@ -128,13 +133,13 @@ td.num, th.num { text-align: right; }
 .badge-ok { background: var(--ok-tint); color: var(--ok); }
 .badge-warn { background: var(--warn-tint); color: var(--warn); }
 .badge-danger { background: var(--danger-tint); color: var(--danger); }
-.badge-accent { background: rgba(17, 142, 234, 0.12); color: #0d7ad1; }
+.badge-accent { background: var(--accent-tint); color: var(--accent); }
 .badge-neutral { background: var(--surface-raised); color: var(--muted); }
-.badge-twk { background: rgba(17, 142, 234, 0.12); color: #0d7ad1; }
-.badge-tiu { background: rgba(139, 92, 246, 0.14); color: #7c3aed; }
-.badge-tkp { background: rgba(34, 197, 94, 0.14); color: #16a34a; }
+.badge-twk { background: var(--twk-soft); color: var(--twk); }
+.badge-tiu { background: var(--tiu-soft); color: var(--tiu); }
+.badge-tkp { background: var(--tkp-soft); color: var(--tkp); }
 
-/* Strip KPI gradien per segmen */
+/* Strip KPI dengan top-bar warna solid per segmen */
 .kpi-strip {
   display: flex;
   flex-wrap: wrap;
@@ -157,11 +162,11 @@ td.num, th.num { text-align: right; }
   position: absolute;
   inset: 0 0 auto 0;
   height: 3px;
-  background: var(--kpi-grad, var(--grad-primary));
+  background: var(--kpi-color, var(--accent));
 }
 .kpi-cell:first-child { border-left: none; }
 
-/* Chip subtes besar (kartu TWK/TIU/TKP) */
+/* Chip subtes besar: warna solid per subtes */
 .subtes-card {
   border-radius: var(--radius-card);
   padding: 16px;
@@ -169,11 +174,11 @@ td.num, th.num { text-align: right; }
   text-align: center;
   border: none;
 }
-.subtes-twk { background: var(--twk-grad); box-shadow: 0 6px 18px rgba(17, 142, 234, 0.3); }
-.subtes-tiu { background: var(--tiu-grad); box-shadow: 0 6px 18px rgba(124, 58, 237, 0.3); }
-.subtes-tkp { background: var(--tkp-grad); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); }
+.subtes-twk { background: var(--twk); box-shadow: 0 4px 12px rgba(17, 142, 234, 0.28); }
+.subtes-tiu { background: var(--tiu); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28); }
+.subtes-tkp { background: var(--tkp); box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28); }
 
-/* Paket: kartu dengan top-bar gradien */
+/* Paket/kartu tryout: top-bar warna solid */
 .package-card {
   position: relative;
   overflow: hidden;
@@ -186,7 +191,55 @@ td.num, th.num { text-align: right; }
   position: absolute;
   inset: 0 0 auto 0;
   height: 4px;
-  background: var(--pkg-grad, var(--grad-primary));
+  background: var(--pkg-color, var(--accent));
+}
+
+/* Sidebar gelap */
+.sidebar {
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  width: 232px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sidebar-text);
+  transition: background 0.15s ease;
+}
+.sidebar-link:hover { background: rgba(255, 255, 255, 0.06); }
+.sidebar-link.active {
+  background: var(--accent);
+  color: var(--sidebar-text-active);
+  font-weight: 600;
+}
+.sidebar-section {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 0 14px;
+  margin: 18px 0 8px;
+}
+
+/* Header topbar */
+.topbar {
+  height: 60px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
 }
 
 /* Input */
