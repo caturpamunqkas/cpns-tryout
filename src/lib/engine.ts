@@ -79,27 +79,25 @@ export async function enterSubtes(db: AnyDb, attemptId: number, subtes: Subtes, 
   if (target.status === "DONE") throw new SubtesOrderError(`${subtes} sudah selesai — tidak bisa kembali`);
 
   const idx = SUBTES_ORDER.indexOf(subtes);
-  let changed = false;
-  // subtes aktif lain: kalau deadline-nya sudah lewat -> auto-DONE; kalau belum -> tolak
-  const active = state.find((s) => s.status === "ACTIVE");
-  if (active) {
-    const durationMs = config[cfgKey(active.subtes)].durationMin * 60_000;
-    const deadline = (active.enteredAt ?? now) + durationMs;
-    if (now < deadline) throw new SubtesOrderError(`${active.subtes} masih aktif — selesaikan dulu`);
-    active.status = "DONE";
-    active.exitedAt = deadline;
-    changed = true;
-  }
-  // semua subtes sebelumnya harus DONE
+  // subtes pendahulu tidak boleh masih LOCKED (tidak bisa lompat)
   for (let i = 0; i < idx; i++) {
     const prev = state.find((s) => s.subtes === SUBTES_ORDER[i])!;
-    if (prev.status !== "DONE") throw new SubtesOrderError(`Selesaikan ${SUBTES_ORDER[i]} lebih dulu`);
+    if (prev.status === "LOCKED") throw new SubtesOrderError(`Selesaikan ${SUBTES_ORDER[i]} lebih dulu`);
   }
-  // jika deadline subtes yang di-enter sendiri sudah lewat (edge: dipanggil ulang), tolak
+  // subtes aktif yang berada SEBELUM target -> selesai lebih awal (early finish)
+  let changed = false;
+  for (const s of state) {
+    if (s.status === "ACTIVE" && SUBTES_ORDER.indexOf(s.subtes) < idx) {
+      s.status = "DONE";
+      s.exitedAt = now;
+      changed = true;
+    }
+  }
+  // jika target sudah ACTIVE (dipanggil ulang): idempoten, kecuali deadline lewat
   if (target.status === "ACTIVE") {
-    const durationMs = config[cfgKey(subtes)].durationMin * 60_000;
-    if (now >= (target.enteredAt ?? now) + durationMs) throw new DeadlinePassedError(`Waktu ${subtes} habis`);
-    if (!changed) return { attemptId, subtes };
+    if (now >= (target.deadline ?? now)) throw new DeadlinePassedError(`Waktu ${subtes} habis`);
+    if (changed) await db.attempt.update({ where: { id: attemptId }, data: { subtesState: JSON.stringify(state) } });
+    return { attemptId, subtes };
   }
 
   target.status = "ACTIVE";

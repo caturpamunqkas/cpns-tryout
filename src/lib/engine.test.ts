@@ -131,8 +131,9 @@ describe("enterSubtes & submitAnswer", () => {
     await expect(
       submitAnswer(prisma, attempt.id, aq!.id, "B", 1000, twk.deadline + 1000)
     ).rejects.toThrowError(DeadlinePassedError);
-    // enter subtes setelah deadline subtes aktif -> DeadlinePassedError
-    await expect(enterSubtes(prisma, attempt.id, "TIU", t0 + 1000)).rejects.toThrowError(SubtesOrderError);
+    // enter subtes berikutnya selesai lebih awal (early finish) -> sukses
+    const r = await enterSubtes(prisma, attempt.id, "TIU", t0 + 1000);
+    expect(r.subtes).toBe("TIU");
   });
 
   test("durationMs palsu di-clamp ke elapsed; changedFrom menaikkan changeCount + AnswerEvent", async () => {
