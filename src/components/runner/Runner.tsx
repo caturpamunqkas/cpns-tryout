@@ -38,20 +38,28 @@ export default function Runner({ attemptId }: { attemptId: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastViewRef = useRef<{ id: number; at: number } | null>(null);
+  const advancingRef = useRef(false);
+  const lastDeadlineRef = useRef<number | null>(null);
+
+  async function loadState() {
+    const res = await fetch(`/api/attempts/${attemptId}/state`);
+    if (!res.ok) {
+      if (res.status === 404) router.push("/app");
+      else setError("Gagal memuat tryout");
+      return null;
+    }
+    return (await res.json()) as StateResponse;
+  }
 
   useEffect(() => {
     (async () => {
-      const res = await fetch(`/api/attempts/${attemptId}/state`);
-      if (!res.ok) {
-        if (res.status === 404) router.push("/app");
-        else setError("Gagal memuat tryout");
-        return;
-      }
-      const data: StateResponse = await res.json();
+      const data = await loadState();
+      if (!data) return;
       setState(data);
       const firstActive = data.questions.find((q) => q.subtes === data.activeSubtes);
       dispatch({ type: "GOTO", order: firstActive ? firstActive.order : 1 });
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attemptId, router]);
 
   // Timer tick tiap detik
@@ -59,6 +67,18 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // Heartbeat 15s: re-poll state agar lazy-timeout server tersinkron & tidak soft-lock
+  useEffect(() => {
+    const t = setInterval(async () => {
+      const data = await loadState();
+      if (!data) return;
+      setState(data);
+      if (data.finished) router.replace(`/app/attempt/${attemptId}/result`);
+    }, 15000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attemptId, router]);
 
   // Akumulasi durasi view per soal
   useEffect(() => {
@@ -80,7 +100,8 @@ export default function Runner({ attemptId }: { attemptId: number }) {
   const ss = Math.floor((remaining % 60000) / 1000);
   const timeUp = deadline !== null && now >= deadline;
 
-  const current = state.questions.find((q) => q.order === runner.currentOrder) ?? state.questions[0];
+  const activeQuestions = state.questions.filter((q) => q.subtes === state.activeSubtes);
+  const current = activeQuestions.find((q) => q.order === runner.currentOrder) ?? activeQuestions[0];
   const answeredCount = Object.values(runner.answers).filter((a) => a !== null && a !== undefined).length;
 
   async function choose(choice: string) {
@@ -92,46 +113,64 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     await fetch(`/api/attempts/${attemptId}/answer`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ attemptQuestionId: current.id, choice, durationMs: duration, changedFrom: prev ?? undefined }),
+      body: JSON.stringify({ attemptQuestionId: current.id, choice, durationMs: duration }),
     });
     setBusy(false);
   }
 
-  async function nextSubtes() {
-    if (!state) return;
-    const idx = state.subtesState.findIndex((s) => s.subtes === state.activeSubtes);
-    const next = state.subtesState[idx + 1];
-    if (!next) {
-      // subtes terakhir -> finish
+  // Lanjut ke subtes LOCKED pertama, atau finish jika semua selesai.
+  async function advance() {
+    if (!state || advancingRef.current) return;
+    advancingRef.current = true;
+    try {
+      const next = state.subtesState.find((s) => s.status === "LOCKED");
+      if (!next) {
+        setBusy(true);
+        const res = await fetch(`/api/attempts/${attemptId}/finish`, { method: "POST" });
+        if (res.ok) router.push(`/app/attempt/${attemptId}/result`);
+        else setError("Gagal menyelesaikan tryout");
+        return;
+      }
       setBusy(true);
-      const res = await fetch(`/api/attempts/${attemptId}/finish`, { method: "POST" });
-      if (res.ok) router.push(`/app/attempt/${attemptId}/result`);
-      else setError("Gagal menyelesaikan tryout");
-      return;
-    }
-    setBusy(true);
-    const res = await fetch(`/api/attempts/${attemptId}/enter`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subtes: next.subtes }),
-    });
-    setBusy(false);
-    if (res.ok) {
-      const first = state.questions.find((q) => q.subtes === next.subtes);
-      dispatch({ type: "SUBTES_DONE", firstOrder: first ? first.order : 1 });
-      setConfirmingNext(false);
-      // refresh state
-      const r2 = await fetch(`/api/attempts/${attemptId}/state`);
-      setState(await r2.json());
+      const res = await fetch(`/api/attempts/${attemptId}/enter`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subtes: next.subtes }),
+      });
+      if (res.ok) {
+        setConfirmingNext(false);
+        const fresh = await loadState();
+        if (fresh) {
+          setState(fresh);
+          const first = fresh.questions.find((q) => q.subtes === fresh.activeSubtes);
+          dispatch({ type: "SUBTES_DONE", firstOrder: first ? first.order : 1 });
+        }
+      } else {
+        setError((await res.json()).error ?? "Tidak bisa lanjut");
+      }
+    } finally {
+      setBusy(false);
       setNow(Date.now());
-    } else {
-      setError((await res.json()).error ?? "Tidak bisa lanjut");
+      advancingRef.current = false;
     }
   }
+
+  // Auto-advance saat waktu habis (sekali per deadline)
+  useEffect(() => {
+    if (!state || state.finished || !timeUp) return;
+    if (lastDeadlineRef.current === state.deadlineMs) return;
+    lastDeadlineRef.current = state.deadlineMs;
+    advance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp]);
 
   if (state.finished) {
     router.replace(`/app/attempt/${attemptId}/result`);
     return null;
+  }
+
+  if (!current) {
+    return <div className="p-8 text-sm" style={{ color: "var(--muted)" }}>Memuat soal…</div>;
   }
 
   return (
@@ -141,7 +180,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         <div className="flex items-center gap-3">
           <span className="badge badge-accent">{SUBTES_LABEL[state.activeSubtes ?? ""] ?? "—"}</span>
           <span className="text-sm" style={{ color: "var(--muted)" }}>
-            Terjawab {answeredCount}/{state.questions.filter((q) => q.subtes === state.activeSubtes).length}
+            Terjawab {answeredCount}/{activeQuestions.length}
           </span>
         </div>
         <div className="num text-lg font-semibold" style={{ color: timeUp ? "var(--danger)" : "var(--text)" }}>
@@ -150,11 +189,11 @@ export default function Runner({ attemptId }: { attemptId: number }) {
       </div>
 
       <div className="flex-1 flex flex-col lg:flex-row gap-4 p-4">
-        {/* Navigasi nomor soal */}
+        {/* Navigasi nomor soal — hanya subtes aktif */}
         <aside className="card flex-shrink-0 lg:w-56">
           <div className="text-xs font-medium mb-2" style={{ color: "var(--muted)" }}>Navigasi Soal</div>
           <div className="grid grid-cols-8 lg:grid-cols-5 gap-1.5">
-            {state.questions.map((q) => (
+            {activeQuestions.map((q) => (
               <button
                 key={q.id}
                 onClick={() => dispatch({ type: "GOTO", order: q.order })}
@@ -214,7 +253,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         {!confirmingNext ? (
           <button
             onClick={() => setConfirmingNext(true)}
-            disabled={timeUp && state.subtesState.find((s) => s.subtes === state.activeSubtes)?.status === "ACTIVE"}
+            disabled={busy}
             className="btn btn-primary h-10 px-5"
           >
             Selesai & Lanjut
@@ -222,7 +261,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         ) : (
           <div className="flex items-center gap-2">
             <button onClick={() => setConfirmingNext(false)} className="btn btn-secondary h-10 px-4">Kembali</button>
-            <button onClick={nextSubtes} disabled={busy} className="btn btn-danger h-10 px-5">Ya, lanjut — tidak bisa kembali</button>
+            <button onClick={advance} disabled={busy} className="btn btn-danger h-10 px-5">Ya, lanjut — tidak bisa kembali</button>
           </div>
         )}
       </div>

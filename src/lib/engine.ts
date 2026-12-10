@@ -110,13 +110,13 @@ export async function enterSubtes(db: AnyDb, attemptId: number, subtes: Subtes, 
 }
 
 export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.now()) {
-  const attempt = await db.attempt.findUnique({ where: { id: attemptId } });
+  let attempt = await db.attempt.findUnique({ where: { id: attemptId } });
   if (!attempt) throw new AttemptStateError("Attempt tidak ditemukan");
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
   let state = parseState(attempt);
 
-  // lazy timeout: deadline lewat -> DONE, berikutnya tetap LOCKED (menunggu enterSubtes)
+  // lazy timeout: deadline lewat -> DONE
   let changed = false;
   for (const s of state) {
     if (s.status === "ACTIVE" && s.deadline && now >= s.deadline) {
@@ -125,15 +125,38 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
       changed = true;
     }
   }
+
+  // auto-enter subtes pertama saat attempt baru (semua LOCKED) — GET /state idempoten
+  if (attempt.status === "IN_PROGRESS" && !state.some((s) => s.status === "ACTIVE")) {
+    const firstLocked = state.find((s) => s.status === "LOCKED");
+    if (firstLocked) {
+      firstLocked.status = "ACTIVE";
+      firstLocked.enteredAt = now;
+      firstLocked.deadline = now + config[cfgKey(firstLocked.subtes)].durationMin * 60_000;
+      changed = true;
+    }
+  }
+
   if (changed) {
     await db.attempt.update({ where: { id: attemptId }, data: { subtesState: JSON.stringify(state) } });
   }
 
-  const activeSubtes = state.find((s) => s.status === "ACTIVE")?.subtes ?? null;
-  const finished = attempt.status === "FINISHED" || state.every((s) => s.status === "DONE");
+  // auto-finish saat semua subtes DONE (mis. subtes terakhir habis waktu tanpa finish manual)
+  if (attempt.status === "IN_PROGRESS" && state.every((s) => s.status === "DONE")) {
+    await finishAttempt(db, attemptId, now);
+    attempt = (await db.attempt.findUnique({ where: { id: attemptId } }))!;
+  }
 
+  const activeSubtes = state.find((s) => s.status === "ACTIVE")?.subtes ?? null;
+  const finished = attempt.status === "FINISHED";
+
+  // Hanya soal dari subtes DONE+ACTIVE yang boleh terbaca; subtes LOCKED disembunyikan
+  // agar peserta tidak membaca soal subtes berikutnya sebelum waktunya (kunci berurutan).
+  const visibleSubtes = new Set(
+    state.filter((s) => s.status !== "LOCKED").map((s) => s.subtes)
+  );
   const questions = await db.attemptQuestion.findMany({
-    where: { attemptId },
+    where: { attemptId, subtes: { in: [...visibleSubtes] } },
     orderBy: { order: "asc" },
     include: { question: { select: { contentMd: true, images: true, options: true, category: true } } },
   });
@@ -165,8 +188,7 @@ export async function submitAnswer(
   attemptQuestionId: number,
   choice: string | null,
   durationMs: number,
-  now = Date.now(),
-  changedFrom?: string
+  now = Date.now()
 ) {
   const attempt = await db.attempt.findUnique({ where: { id: attemptId } });
   if (!attempt || attempt.status !== "IN_PROGRESS") throw new AttemptStateError("Attempt tidak aktif");
@@ -184,13 +206,14 @@ export async function submitAnswer(
   const elapsed = now - (active.enteredAt ?? now);
   const clamped = Math.max(0, Math.min(Math.round(durationMs), elapsed));
 
-  const data: Prisma.AttemptQuestionUpdateInput = { finalChoice: choice ?? undefined };
+  // deteksi pergantian jawaban di server: bandingkan dengan finalChoice tersimpan (anti-palsu)
+  const previous = aq.finalChoice;
   await db.attemptQuestion.update({ where: { id: attemptQuestionId }, data: { finalChoice: choice } });
 
-  if (changedFrom !== undefined) {
+  if (previous !== null && previous !== choice) {
     await db.attemptQuestion.update({ where: { id: attemptQuestionId }, data: { changeCount: { increment: 1 } } });
     await db.answerEvent.create({
-      data: { attemptQuestionId, fromChoice: changedFrom, toChoice: choice, at: new Date(now) },
+      data: { attemptQuestionId, fromChoice: previous, toChoice: choice, at: new Date(now) },
     });
   }
 
@@ -198,7 +221,6 @@ export async function submitAnswer(
   if (clamped > aq.durationMs) {
     await db.attemptQuestion.update({ where: { id: attemptQuestionId }, data: { durationMs: clamped } });
   }
-  void data;
   return { ok: true };
 }
 

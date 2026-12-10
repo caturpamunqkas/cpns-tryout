@@ -8,14 +8,13 @@ export const POST = withAuth("PESERTA", async (req, { session, params }) => {
   const attemptQuestionId = Number(body?.attemptQuestionId);
   const choice = typeof body?.choice === "string" ? body.choice : body?.choice === null ? null : undefined;
   const durationMs = Number(body?.durationMs);
-  const changedFrom = typeof body?.changedFrom === "string" ? body.changedFrom : undefined;
   if (!Number.isInteger(attemptId) || !Number.isInteger(attemptQuestionId)) return err("id tidak valid", 400);
   if (choice === undefined || !Number.isFinite(durationMs)) return err("payload tidak valid", 400);
 
   const a = await prisma.attempt.findUnique({ where: { id: attemptId }, select: { userId: true } });
   if (!a || a.userId !== session.uid) return err("Attempt tidak ditemukan", 404);
   try {
-    await submitAnswer(prisma, attemptId, attemptQuestionId, choice, durationMs, Date.now(), changedFrom);
+    await submitAnswer(prisma, attemptId, attemptQuestionId, choice, durationMs, Date.now());
     return json({ ok: true });
   } catch (e) {
     const m = mapEngineError(e);

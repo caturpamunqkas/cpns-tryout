@@ -14,11 +14,16 @@ let liteId = 0;
 let proId = 0;
 
 async function ensurePackages() {
+  const feats: Record<string, string[]> = {
+    lite: ["answer_key"],
+    basic: ["answer_key", "written_discussion", "score_graph"],
+    pro: ["answer_key", "written_discussion", "score_graph", "ai_analysis"],
+  };
   for (const code of ["lite", "basic", "pro"]) {
     await prisma.package.upsert({
       where: { code },
-      update: {},
-      create: { code, name: code, quota: 10, features: JSON.stringify(["answer_key"]) },
+      update: { features: JSON.stringify(feats[code]) },
+      create: { code, name: code, quota: 10, features: JSON.stringify(feats[code]) },
     });
   }
 }

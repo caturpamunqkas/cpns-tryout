@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
+import { GUIDES_DIR } from "@/lib/media";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
-const GUIDES_DIR = join(process.cwd(), "public", "media", "guides");
 const MAX_SIZE = 25 * 1024 * 1024;
 
 export const GET = withAuth("ADMIN", async () => {

@@ -17,7 +17,7 @@ export default function Markdown({ content, images }: { content: string; images?
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={img}
-              src={`/media/questions/${img}`}
+              src={`/api/media/questions/${img}`}
               alt="gambar soal"
               className="max-w-full rounded"
               style={{ border: "1px solid var(--border)" }}

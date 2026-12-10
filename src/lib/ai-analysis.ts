@@ -33,20 +33,20 @@ export async function buildTelemetrySummary(db: PrismaClient | Prisma.Transactio
     include: { question: { select: { category: true, subtes: true, answerKey: true, optionScores: true } } },
   });
 
-  const byCat = new Map<string, { subtes: string; total: number; correct: number; durMs: number; changes: number; count: number }>();
+  const byCat = new Map<string, { subtes: string; total: number; earned: number; durMs: number; changes: number; count: number }>();
   for (const aq of aqs) {
     const cat = aq.question.category;
     const key = `${cat}|${aq.question.subtes}`;
-    const agg = byCat.get(key) ?? { subtes: aq.question.subtes, total: 0, correct: 0, durMs: 0, changes: 0, count: 0 };
+    const agg = byCat.get(key) ?? { subtes: aq.question.subtes, total: 0, earned: 0, durMs: 0, changes: 0, count: 0 };
     agg.total += 1;
     agg.count += 1;
     agg.durMs += aq.durationMs;
     agg.changes += aq.changeCount;
-    const isCorrect =
-      aq.question.subtes === "TKP"
-        ? (JSON.parse(aq.question.optionScores ?? "{}")[aq.finalChoice ?? ""] ?? 0) >= 5
-        : aq.finalChoice === aq.question.answerKey;
-    if (isCorrect) agg.correct += 1;
+    // akurasi = skor/5 (TKP bertingkat 1-5, bukan biner)
+    const earned = aq.question.subtes === "TKP"
+      ? (JSON.parse(aq.question.optionScores ?? "{}")[aq.finalChoice ?? ""] ?? 0)
+      : aq.finalChoice === aq.question.answerKey ? 5 : 0;
+    agg.earned += earned;
     byCat.set(key, agg);
   }
 
@@ -54,7 +54,7 @@ export async function buildTelemetrySummary(db: PrismaClient | Prisma.Transactio
     category: key.split("|")[0],
     subtes: agg.subtes,
     attempts: attempts.length,
-    accuracy: agg.total > 0 ? agg.correct / agg.total : 0,
+    accuracy: agg.total > 0 ? agg.earned / (agg.total * 5) : 0,
     avgDurationMs: agg.count > 0 ? Math.round(agg.durMs / agg.count) : 0,
     changeRate: agg.count > 0 ? agg.changes / agg.count : 0,
   }));

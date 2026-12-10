@@ -136,7 +136,7 @@ describe("enterSubtes & submitAnswer", () => {
     expect(r.subtes).toBe("TIU");
   });
 
-  test("durationMs palsu di-clamp ke elapsed; changedFrom menaikkan changeCount + AnswerEvent", async () => {
+  test("durationMs palsu di-clamp ke elapsed; ganti jawaban terdeteksi di server (changeCount + AnswerEvent)", async () => {
     userId = await freshUser();
     const attempt = await startAttempt(prisma, userId, examId);
     const t0 = Date.now();
@@ -146,12 +146,19 @@ describe("enterSubtes & submitAnswer", () => {
     let fresh = await prisma.attemptQuestion.findUnique({ where: { id: aq!.id } });
     expect(fresh!.durationMs).toBe(4000);
     expect(fresh!.finalChoice).toBe("A");
+    expect(fresh!.changeCount).toBe(0);
 
-    await submitAnswer(prisma, attempt.id, aq!.id, "B", 1000, t0 + 9000, "A");
+    // ganti A -> B: server mendeteksi perubahan sendiri (tanpa changedFrom dari klien)
+    await submitAnswer(prisma, attempt.id, aq!.id, "B", 1000, t0 + 9000);
     fresh = await prisma.attemptQuestion.findUnique({ where: { id: aq!.id } });
     expect(fresh!.finalChoice).toBe("B");
     expect(fresh!.changeCount).toBe(1);
     expect(await prisma.answerEvent.count({ where: { attemptQuestionId: aq!.id } })).toBe(1);
+
+    // jawab ulang sama B -> bukan perubahan, changeCount tetap
+    await submitAnswer(prisma, attempt.id, aq!.id, "B", 1000, t0 + 10000);
+    fresh = await prisma.attemptQuestion.findUnique({ where: { id: aq!.id } });
+    expect(fresh!.changeCount).toBe(1);
   });
 
   test("jawaban ke subtes salah (belum aktif) -> AttemptStateError", async () => {
@@ -199,7 +206,7 @@ describe("finishAttempt & getRunnerState", () => {
     expect(fin!.finishedAt).not.toBeNull();
   });
 
-  test("getRunnerState tidak membocorkan answerKey/optionScores/discussionMd", async () => {
+  test("getRunnerState tidak membocorkan answerKey/optionScores/discussionMd, dan hanya soal subtes aktif", async () => {
     userId = await freshUser();
     const attempt = await startAttempt(prisma, userId, examId);
     await enterSubtes(prisma, attempt.id, "TWK", Date.now());
@@ -208,6 +215,8 @@ describe("finishAttempt & getRunnerState", () => {
     expect(s).not.toContain("answerKey");
     expect(s).not.toContain("optionScores");
     expect(s).not.toContain("discussionMd");
-    expect(state.questions.length).toBe(6);
+    // hanya soal TWK (aktif) yang terbaca; TIU/TKP masih LOCKED -> disembunyikan
+    expect(state.questions.length).toBe(2);
+    expect(state.questions.every((q) => q.subtes === "TWK")).toBe(true);
   });
 });

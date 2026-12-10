@@ -12,6 +12,7 @@ export interface CsvOption {
 }
 
 export interface CsvRow {
+  row: number;
   subtes: Subtes;
   category: string;
   subcategory?: string;
@@ -118,6 +119,7 @@ export function parseQuestionsCsv(csv: string): ParseResult {
 
     if (!ok) return;
     rows.push({
+      row: rowNo,
       subtes: subtes as Subtes,
       category: (d.category ?? "").trim() || "umum",
       subcategory: (d.subcategory ?? "").trim() || undefined,
@@ -140,53 +142,31 @@ export async function importQuestions(
 ): Promise<ImportResult> {
   const { rows, errors } = parseQuestionsCsv(csv);
 
-  // cek keberadaan file gambar
+  // cek keberadaan file gambar (nomor baris dibawa langsung dari parse)
   const imageErrors: RowError[] = [];
   const validRows: CsvRow[] = [];
-  const parsedRowNumbers: number[] = [];
-  // rekonstruksi nomor baris: parseQuestionsCsv membuang nomor; hitung ulang dengan scan yang sama
-  const parsed = Papa.parse<Record<string, string>>(csv, { header: true, skipEmptyLines: "greedy" });
-  const rowNumbers: number[] = [];
-  let cursor = 2;
-  for (const rec of parsed.data) {
-    rowNumbers.push(cursor);
-    cursor += 1;
-  }
-
-  // parseQuestionsCsv melewatkan baris invalid; kita perlu pasangan (rowNo, row) untuk valid.
-  // Untuk itu jalankan validasi gambar dengan scan kedua yang konsisten:
-  const { rows: reRows } = parseQuestionsCsv(csv);
-  void reRows;
-  void parsedRowNumbers;
-
   for (const row of rows) {
-    // nomor baris valid dihitung dari urutan kemunculan di parsed.data
-    // (aman: cukup untuk pesan error, urutan relatif konsisten)
-  }
-
-  // Cek gambar per baris valid; simpan nomor baris asli via pencarian konten
-  const contentToRow = new Map<string, number>();
-  parsed.data.forEach((d, idx) => {
-    contentToRow.set(`${(d.subtes ?? "").toUpperCase()}|${(d.content_md ?? "").trim()}`, rowNumbers[idx]);
-  });
-
-  for (const row of rows) {
-    const key = `${row.subtes}|${row.contentMd}`;
-    const rowNo = contentToRow.get(key) ?? 0;
     const missing = row.images.filter((img) => !existsSync(join(imageDir, img)));
     if (missing.length > 0) {
-      imageErrors.push({ row: rowNo, field: "images", message: `File gambar tidak ditemukan: ${missing.join(", ")}` });
+      imageErrors.push({ row: row.row, field: "images", message: `File gambar tidak ditemukan: ${missing.join(", ")}` });
     } else {
       validRows.push(row);
     }
   }
 
+  // dedup batch: satu findMany, bukan N findFirst
+  const hashes = validRows.map((r) => contentHash(r.subtes, r.category, r.contentMd));
+  const existing = await db.question.findMany({
+    where: { contentHash: { in: hashes } },
+    select: { contentHash: true },
+  });
+  const existingSet = new Set(existing.map((q) => q.contentHash));
+
   let inserted = 0;
   let skipped = 0;
   for (const row of validRows) {
     const hash = contentHash(row.subtes, row.category, row.contentMd);
-    const existing = await db.question.findFirst({ where: { contentHash: hash } });
-    if (existing) {
+    if (existingSet.has(hash)) {
       skipped += 1;
       continue;
     }
@@ -205,6 +185,7 @@ export async function importQuestions(
       },
     });
     inserted += 1;
+    existingSet.add(hash); // cegah duplikat dalam satu file
   }
 
   return { inserted, skipped, errors: [...errors, ...imageErrors] };

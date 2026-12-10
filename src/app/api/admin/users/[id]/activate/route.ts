@@ -13,22 +13,27 @@ export const POST = withAuth("ADMIN", async (req, { params }) => {
   const pkg = await prisma.package.findUnique({ where: { code: packageCode } });
   if (!pkg) return err("Paket tidak dikenal (lite/basic/pro)", 400);
 
-  // stack kuota: cari paket aktif terakhir, tambah kuota
+  // Paket beda -> buat UserPackage baru (ganti packageId), jangan stack ke paket lama
+  // agar fitur (dari packageId) mengikuti paket terbaru, bukan paket aktivasi pertama.
   const existing = await prisma.userPackage.findFirst({
     where: { userId: id, active: true },
     orderBy: { activatedAt: "desc" },
   });
 
   let userPackage;
-  if (existing) {
+  if (existing && existing.packageId === pkg.id) {
+    // paket sama -> stack kuota
     userPackage = await prisma.userPackage.update({
       where: { id: existing.id },
       data: { quotaRemaining: { increment: pkg.quota }, expiresAt: expiresAt ?? existing.expiresAt },
     });
   } else {
+    if (existing) {
+      await prisma.userPackage.update({ where: { id: existing.id }, data: { active: false } });
+    }
     userPackage = await prisma.userPackage.create({
       data: { userId: id, packageId: pkg.id, quotaRemaining: pkg.quota, expiresAt, active: true },
     });
   }
-  return json({ userPackageId: userPackage.id, quotaRemaining: userPackage.quotaRemaining }, 201);
+  return json({ userPackageId: userPackage.id, quotaRemaining: userPackage.quotaRemaining, packageCode }, 201);
 });

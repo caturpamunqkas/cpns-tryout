@@ -32,22 +32,31 @@ export async function canStartAttempt(db: AnyDb, userId: number): Promise<StartC
   return { ok: true };
 }
 
+/**
+ * Fitur diperiksa terhadap SEMUA paket yang pernah dimiliki (bukan hanya aktif),
+ * agar riwayat (pembahasan, grafik, analisis AI) tetap terlihat setelah paket
+ * kedaluwarsa/kuota habis — sesuai spec (yang terkunci hanya attempt baru).
+ */
 export async function canUseFeature(db: AnyDb, userId: number, f: Feature): Promise<boolean> {
-  const up = await getActiveUserPackage(db, userId);
-  if (!up) return false;
-  const pkg = await db.package.findUnique({ where: { id: up.packageId } });
-  if (!pkg) return false;
-  const features = JSON.parse(pkg.features) as string[];
-  // fitur dari kode paket bawaan (fallback jika field features tidak berisi)
-  return features.includes(f) || (PACKAGE_FEATURES[pkg.code] ?? []).includes(f);
+  const ups = await db.userPackage.findMany({
+    where: { userId },
+    include: { package: true },
+  });
+  for (const up of ups) {
+    const pkg = up.package;
+    if (!pkg) continue;
+    const features = JSON.parse(pkg.features) as string[];
+    // fallback ke kode paket hanya bila field features kosong
+    const effective = features.length > 0 ? features : (PACKAGE_FEATURES[pkg.code] ?? []);
+    if (effective.includes(f)) return true;
+  }
+  return false;
 }
 
 export async function consumeQuota(tx: Prisma.TransactionClient, userPackageId: number): Promise<boolean> {
-  const up = await tx.userPackage.findUnique({ where: { id: userPackageId } });
-  if (!up || up.quotaRemaining <= 0) return false;
-  await tx.userPackage.update({
-    where: { id: userPackageId },
+  const res = await tx.userPackage.updateMany({
+    where: { id: userPackageId, quotaRemaining: { gt: 0 } },
     data: { quotaRemaining: { decrement: 1 } },
   });
-  return true;
+  return res.count === 1;
 }

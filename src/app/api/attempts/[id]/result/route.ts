@@ -28,9 +28,10 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
   const perQuestion = aqs.map((aq) => {
     const q = aq.question;
     const opts = JSON.parse(q.options) as { key: string; text: string }[];
-    const correct = q.subtes === "TKP"
-      ? (JSON.parse(q.optionScores ?? "{}")[aq.finalChoice ?? ""] ?? 0) >= 5
-      : aq.finalChoice === q.answerKey;
+    const maxScore = 5;
+    const earnedScore = q.subtes === "TKP"
+      ? (JSON.parse(q.optionScores ?? "{}")[aq.finalChoice ?? ""] ?? 0)
+      : aq.finalChoice === q.answerKey ? 5 : 0;
     return {
       order: aq.order,
       subtes: q.subtes,
@@ -39,7 +40,9 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
       images: JSON.parse(q.images) as string[],
       options: opts,
       yourChoice: aq.finalChoice,
-      correct,
+      earnedScore,
+      maxScore,
+      correct: earnedScore === maxScore,
       durationMs: aq.durationMs,
       changeCount: aq.changeCount,
       answerKey: showKey ? q.answerKey : undefined,

@@ -24,6 +24,8 @@ interface ResultData {
     images: string[];
     options: { key: string; text: string }[];
     yourChoice: string | null;
+    earnedScore: number;
+    maxScore: number;
     correct: boolean;
     durationMs: number;
     changeCount: number;
@@ -70,7 +72,13 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
           <div key={q.order} className="card">
             <div className="flex items-center gap-2 mb-2">
               <span className="badge badge-accent">#{q.order} · {q.subtes}</span>
-              <span className={`badge ${q.correct ? "badge-ok" : "badge-danger"}`}>{q.correct ? "Benar" : "Salah"}</span>
+              {q.subtes === "TKP" ? (
+                <span className={`badge ${q.earnedScore === q.maxScore ? "badge-ok" : q.earnedScore > 0 ? "badge-warn" : "badge-danger"}`}>
+                  Skor {q.earnedScore}/{q.maxScore}
+                </span>
+              ) : (
+                <span className={`badge ${q.correct ? "badge-ok" : "badge-danger"}`}>{q.correct ? "Benar" : "Salah"}</span>
+              )}
               <span className="text-xs" style={{ color: "var(--muted)" }}>waktu {fmt(q.durationMs)} · ganti {q.changeCount}×</span>
             </div>
             <Markdown content={q.contentMd} images={q.images} />

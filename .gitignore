@@ -5,4 +5,4 @@ node_modules/
 .env*
 .superpowers/
 .taste-skill/
-public/media/
+storage/

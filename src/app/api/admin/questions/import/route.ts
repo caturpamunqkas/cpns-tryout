@@ -1,11 +1,10 @@
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
 import { importQuestions } from "@/lib/csv-import";
+import { QUESTIONS_DIR } from "@/lib/media";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
-
-const MEDIA_DIR = join(process.cwd(), "public", "media", "questions");
 
 export const POST = withAuth("ADMIN", async (req) => {
   const form = await req.formData().catch(() => null);
@@ -15,7 +14,7 @@ export const POST = withAuth("ADMIN", async (req) => {
   if (!(csvFile instanceof File) || typeof csvFile.text !== "function") return err("csv wajib", 400);
   const csv = await csvFile.text();
 
-  await mkdir(MEDIA_DIR, { recursive: true });
+  await mkdir(QUESTIONS_DIR, { recursive: true });
 
   if (zipFile instanceof File) {
     const buf = Buffer.from(await zipFile.arrayBuffer());
@@ -25,10 +24,10 @@ export const POST = withAuth("ADMIN", async (req) => {
       const name = f.name.split("/").pop() ?? f.name;
       if (!name) continue;
       const data = await f.async("nodebuffer");
-      await writeFile(join(MEDIA_DIR, name), data);
+      await writeFile(join(QUESTIONS_DIR, name), data);
     }
   }
 
-  const result = await importQuestions(prisma, csv, MEDIA_DIR);
+  const result = await importQuestions(prisma, csv, QUESTIONS_DIR);
   return json(result);
 });

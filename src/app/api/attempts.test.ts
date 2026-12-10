@@ -47,8 +47,8 @@ beforeAll(async () => {
   await prisma.question.deleteMany();
   await prisma.exam.deleteMany();
 
-  const lite = await prisma.package.upsert({ where: { code: "lite" }, update: {}, create: { code: "lite", name: "Lite", quota: 10, features: JSON.stringify(["answer_key"]) } });
-  const pro = await prisma.package.upsert({ where: { code: "pro" }, update: {}, create: { code: "pro", name: "Pro", quota: 50, features: JSON.stringify(["answer_key", "written_discussion", "score_graph", "ai_analysis"]) } });
+  const lite = await prisma.package.upsert({ where: { code: "lite" }, update: { features: JSON.stringify(["answer_key"]) }, create: { code: "lite", name: "Lite", quota: 10, features: JSON.stringify(["answer_key"]) } });
+  const pro = await prisma.package.upsert({ where: { code: "pro" }, update: { features: JSON.stringify(["answer_key", "written_discussion", "score_graph", "ai_analysis"]) }, create: { code: "pro", name: "Pro", quota: 50, features: JSON.stringify(["answer_key", "written_discussion", "score_graph", "ai_analysis"]) } });
   liteId = lite.id; proId = pro.id;
   await seedBank();
   const exam = await prisma.exam.create({ data: { slug: `e-${Date.now()}`, title: "Tryout API", config: JSON.stringify(CFG), published: true } });
