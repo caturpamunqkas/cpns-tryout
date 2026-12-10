@@ -24,6 +24,7 @@ export default async function AppHome() {
           {up && <span className="badge badge-accent">Kuota: {up.quotaRemaining}</span>}
           <Link href="/app/graph" className="badge badge-ok">Grafik Skor</Link>
           <Link href="/app/analysis" className="badge badge-warn">Analisis AI</Link>
+          <Link href="/app/guides" className="badge badge-accent">Panduan</Link>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
