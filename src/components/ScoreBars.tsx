@@ -6,6 +6,8 @@ interface ScoreData {
   pass: Record<string, boolean>;
 }
 
+import { TrendingUp, TrendingDown } from "lucide-react";
+
 const SUBTES_LABEL: Record<string, string> = { TWK: "TWK", TIU: "TIU", TKP: "TKP" };
 const SUBTES_VAR: Record<string, string> = { TWK: "var(--twk)", TIU: "var(--tiu)", TKP: "var(--tkp)" };
 
@@ -38,10 +40,11 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
               <span className="num text-lg font-semibold" style={{ color: pass ? "var(--ok)" : "var(--warn)" }}>
                 {raw}
                 <span
-                  className="ml-2 text-xs font-semibold"
+                  className="ml-2 text-xs font-semibold inline-flex items-center gap-1"
                   style={{ color: pass ? "var(--ok)" : "var(--warn)" }}
                 >
-                  {pass ? `↑ ${delta} di atas passing` : `↓ ${delta} di bawah passing`}
+                  {pass ? <TrendingUp size={14} aria-hidden /> : <TrendingDown size={14} aria-hidden />}
+                  {delta} {pass ? "di atas" : "di bawah"} passing
                 </span>
               </span>
             </div>

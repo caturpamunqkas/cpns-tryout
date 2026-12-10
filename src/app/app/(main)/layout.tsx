@@ -17,10 +17,10 @@ export default async function AppMainLayout({ children }: { children: React.Reac
       title="Ruang Tryout"
       user={{ name: user?.name ?? "Peserta", role: "Peserta" }}
       links={[
-        { href: "/app", label: "Katalog Tryout" },
-        { href: "/app/graph", label: "Grafik Skor" },
-        { href: "/app/analysis", label: "Analisis AI" },
-        { href: "/app/guides", label: "Panduan" },
+        { href: "/app", label: "Katalog Tryout", icon: "katalog" },
+        { href: "/app/graph", label: "Grafik Skor", icon: "grafik" },
+        { href: "/app/analysis", label: "Analisis AI", icon: "analisis" },
+        { href: "/app/guides", label: "Panduan", icon: "panduan" },
       ]}
     >
       {children}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getActiveUserPackage } from "@/lib/gating";
 import { cookies } from "next/headers";
+import { ChartLine, Sparkles, BookOpen } from "lucide-react";
 
 export const instant = false;
 
@@ -37,9 +38,18 @@ export default async function AppHome() {
 
       {/* Nav fitur */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
-        <Link href="/app/graph" className="badge badge-ok">📊 Grafik Skor</Link>
-        <Link href="/app/analysis" className="badge badge-tiu">🤖 Analisis AI</Link>
-        <Link href="/app/guides" className="badge badge-accent">📄 Panduan</Link>
+        <Link href="/app/graph" className="btn btn-secondary" style={{ minHeight: 36, gap: 8 }}>
+          <ChartLine size={16} aria-hidden />
+          Grafik Skor
+        </Link>
+        <Link href="/app/analysis" className="btn btn-secondary" style={{ minHeight: 36, gap: 8 }}>
+          <Sparkles size={16} aria-hidden />
+          Analisis AI
+        </Link>
+        <Link href="/app/guides" className="btn btn-secondary" style={{ minHeight: 36, gap: 8 }}>
+          <BookOpen size={16} aria-hidden />
+          Panduan
+        </Link>
       </div>
 
       {/* Kartu tryout */}

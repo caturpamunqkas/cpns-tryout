@@ -21,11 +21,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       title="Panel Admin"
       user={{ name: user?.name ?? "Admin", role: "Administrator" }}
       links={[
-        { href: "/admin", label: "Ringkasan" },
-        { href: "/admin/users", label: "Peserta" },
-        { href: "/admin/exams", label: "Tryout" },
-        { href: "/admin/questions", label: "Bank Soal" },
-        { href: "/admin/guides", label: "Panduan PDF" },
+        { href: "/admin", label: "Ringkasan", icon: "katalog" },
+        { href: "/admin/users", label: "Peserta", icon: "peserta" },
+        { href: "/admin/exams", label: "Tryout", icon: "tryout" },
+        { href: "/admin/questions", label: "Bank Soal", icon: "soal" },
+        { href: "/admin/guides", label: "Panduan PDF", icon: "panduan" },
       ]}
     >
       {children}

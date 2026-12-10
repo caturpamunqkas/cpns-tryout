@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface QRow { id: number; subtes: string; category: string; contentMd: string; active: boolean }
 interface ImportResult { inserted: number; skipped: number; errors: { row: number; field: string; message: string }[] }
@@ -102,9 +103,13 @@ export default function AdminQuestionsClient() {
 
       {pages > 1 && (
         <div className="mt-4 flex gap-3 items-center text-sm">
-          <button disabled={page <= 1} onClick={() => load(page - 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 12px", fontSize: 13 }}>‹ Prev</button>
+          <button disabled={page <= 1} onClick={() => load(page - 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 10px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <ChevronLeft size={14} aria-hidden /> Prev
+          </button>
           <span className="num" style={{ color: "var(--text-3)" }}>{page}/{pages}</span>
-          <button disabled={page >= pages} onClick={() => load(page + 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 12px", fontSize: 13 }}>Next ›</button>
+          <button disabled={page >= pages} onClick={() => load(page + 1)} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 10px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
+            Next <ChevronRight size={14} aria-hidden />
+          </button>
         </div>
       )}
     </div>
