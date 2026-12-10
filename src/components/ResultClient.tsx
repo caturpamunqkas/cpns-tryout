@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ResultData {
   attemptId: number;
@@ -45,6 +46,7 @@ const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "
 export default function ResultClient({ attemptId }: { attemptId: number }) {
   const [data, setData] = useState<ResultData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "wrong" | "doubt">("all");
 
   useEffect(() => {
     (async () => {
@@ -77,6 +79,16 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
   }
 
   const fmt = (ms: number) => `${Math.round(ms / 1000)}s`;
+
+  // Filter review: salah (dijawab & salah) vs ragu (belum dijawab / ganti jawaban)
+  const wrongCount = data.perQuestion.filter((q) => q.yourChoice !== null && !q.correct).length;
+  const doubtCount = data.perQuestion.filter((q) => q.yourChoice === null || q.changeCount > 0).length;
+  const filtered =
+    filter === "wrong"
+      ? data.perQuestion.filter((q) => q.yourChoice !== null && !q.correct)
+      : filter === "doubt"
+        ? data.perQuestion.filter((q) => q.yourChoice === null || q.changeCount > 0)
+        : data.perQuestion;
 
   return (
     <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
@@ -119,9 +131,29 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
 
       <ScoreBars scores={data.scores} />
 
-      <h2 className="text-base font-semibold mt-2">Review Soal</h2>
+      {/* Penjelasan passing grade resmi */}
+      <Card size="sm">
+        <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">Passing grade resmi (KepmenPANRB)</span>
+          <span className="num">TWK <span className="font-semibold text-foreground">65</span></span>
+          <span className="num">TIU <span className="font-semibold text-foreground">80</span></span>
+          <span className="num">TKP <span className="font-semibold text-foreground">166</span></span>
+          <span>· poin mentah per subtes</span>
+        </CardContent>
+      </Card>
+
+      <div className="flex items-center justify-between gap-3 flex-wrap mt-2">
+        <h2 className="text-base font-semibold">Review Soal</h2>
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
+          <TabsList variant="line">
+            <TabsTrigger value="all">Semua ({data.perQuestion.length})</TabsTrigger>
+            <TabsTrigger value="wrong">Salah ({wrongCount})</TabsTrigger>
+            <TabsTrigger value="doubt">Ragu ({doubtCount})</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
       <div className="flex flex-col gap-3">
-        {data.perQuestion.map((q) => (
+        {filtered.map((q) => (
           <Card key={q.order}>
             <CardHeader className="gap-2">
               <div className="flex items-center gap-2 flex-wrap">
@@ -194,6 +226,13 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
             </CardContent>
           </Card>
         ))}
+        {filtered.length === 0 && (
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              {filter === "wrong" ? "Tidak ada soal yang salah." : filter === "doubt" ? "Tidak ada soal ragu." : "Tidak ada soal."}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
