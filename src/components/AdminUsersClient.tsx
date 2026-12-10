@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus } from "lucide-react";
+import { UserPlus, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -36,6 +37,9 @@ export default function AdminUsersClient() {
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [activate, setActivate] = useState<{ id: number; email: string } | null>(null);
+  const [reset, setReset] = useState<{ id: number; email: string } | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [newPassword, setNewPassword] = useState<string | null>(null);
 
   async function load() {
     const res = await fetch("/api/admin/users");
@@ -66,6 +70,21 @@ export default function AdminUsersClient() {
       body: JSON.stringify({ packageCode: code }),
     });
     if (res.ok) { setActivate(null); load(); }
+  }
+
+  async function doReset() {
+    if (!reset) return;
+    setResetting(true);
+    setNewPassword(null);
+    const res = await fetch(`/api/admin/users/${reset.id}/reset-password`, { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg(data.error ?? "Gagal reset password");
+      setReset(null);
+    } else {
+      setNewPassword(data.tempPassword);
+    }
+    setResetting(false);
   }
 
   return (
@@ -119,6 +138,10 @@ export default function AdminUsersClient() {
                 <Button variant="outline" size="sm" onClick={() => setActivate({ id: u.id, email: u.email })}>
                   Aktivasi
                 </Button>
+                <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => { setNewPassword(null); setReset({ id: u.id, email: u.email }); }}>
+                  <KeyRound className="size-3.5" aria-hidden />
+                  Reset Password
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -152,6 +175,44 @@ export default function AdminUsersClient() {
             ))}
             <Button variant="ghost" className="mt-1" onClick={() => setActivate(null)}>Batal</Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset password — konfirmasi lalu tampilkan password baru sekali */}
+      <Dialog open={reset !== null} onOpenChange={(open) => !open && setReset(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Reset password</DialogTitle>
+            <DialogDescription className="text-xs num">
+              {newPassword ? "Password baru peserta:" : reset?.email}
+            </DialogDescription>
+          </DialogHeader>
+
+          {newPassword ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-center rounded-md bg-secondary px-4 py-5">
+                <span className="num text-xl font-semibold tracking-wide select-all">{newPassword}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Salin dan berikan ke peserta. Password ini tidak akan ditampilkan lagi.
+              </p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => { setReset(null); setNewPassword(null); }}>Tutup</Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">
+                Password lama peserta akan diganti dengan password acak baru.
+              </p>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setReset(null)}>Batal</Button>
+                <Button onClick={doReset} disabled={resetting}>
+                  {resetting ? "Meriset…" : "Reset & buat baru"}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
