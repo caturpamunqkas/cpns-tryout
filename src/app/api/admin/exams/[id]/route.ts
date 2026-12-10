@@ -1,0 +1,25 @@
+import { prisma } from "@/lib/db";
+import { json, err, withAuth } from "@/lib/api";
+
+export const PATCH = withAuth("ADMIN", async (req, { params }) => {
+  const id = Number(params.id);
+  const body = await req.json().catch(() => null);
+  if (!Number.isInteger(id)) return err("id tidak valid", 400);
+  const exam = await prisma.exam.findUnique({ where: { id } });
+  if (!exam) return err("Tryout tidak ditemukan", 404);
+
+  const data: Record<string, unknown> = {};
+  if (typeof body?.title === "string" && body.title.trim()) data.title = body.title.trim();
+  if (typeof body?.description === "string") data.description = body.description;
+  if (typeof body?.published === "boolean") data.published = body.published;
+  if (body?.config && typeof body.config === "object") data.config = JSON.stringify(body.config);
+  await prisma.exam.update({ where: { id }, data });
+  return json({ ok: true });
+});
+
+export const DELETE = withAuth("ADMIN", async (_req, { params }) => {
+  const id = Number(params.id);
+  if (!Number.isInteger(id)) return err("id tidak valid", 400);
+  await prisma.exam.deleteMany({ where: { id } });
+  return json({ ok: true });
+});
