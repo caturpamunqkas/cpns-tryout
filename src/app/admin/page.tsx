@@ -12,9 +12,9 @@ export default async function AdminHome() {
   ]);
 
   const stats = [
-    { label: "Peserta", value: users, color: "var(--blue)" },
-    { label: "Tryout", value: exams, color: "var(--violet)" },
-    { label: "Bank Soal", value: questions, color: "var(--green)" },
+    { label: "Peserta", value: users, color: "var(--twk)" },
+    { label: "Tryout", value: exams, color: "var(--tiu)" },
+    { label: "Bank Soal", value: questions, color: "var(--tkp)" },
     { label: "Attempt", value: attempts, color: "var(--orange)" },
     { label: "Paket Aktif", value: packages, color: "var(--red)" },
   ];
@@ -25,8 +25,8 @@ export default async function AdminHome() {
       <div className="kpi-strip">
         {stats.map((s) => (
           <div key={s.label} className="kpi-cell" style={{ "--kpi-color": s.color } as React.CSSProperties}>
-            <div className="text-sm" style={{ color: "var(--muted)" }}>{s.label}</div>
-            <div className="num mt-1" style={{ fontSize: 26, fontWeight: 700 }}>{s.value}</div>
+            <div className="kpi-label">{s.label}</div>
+            <div className="kpi-value num mt-1">{s.value}</div>
           </div>
         ))}
       </div>

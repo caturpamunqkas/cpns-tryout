@@ -47,7 +47,7 @@ export default async function AppHome() {
         {exams.map((exam) => {
           const cfg = JSON.parse(exam.config);
           return (
-            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="package-card card block transition-transform hover:-translate-y-0.5" style={{ "--pkg-color": "var(--blue)" } as React.CSSProperties}>
+            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="package-card block" style={{ "--pkg-color": "var(--accent)" } as React.CSSProperties}>
               <div className="text-base font-bold mt-1">{exam.title}</div>
               <div className="text-sm mt-1" style={{ color: "var(--muted)" }}>{exam.description}</div>
               <div className="mt-4 grid grid-cols-3 gap-2">

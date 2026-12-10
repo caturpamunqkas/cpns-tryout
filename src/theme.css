@@ -1,113 +1,120 @@
-/* CPNS Tryout — tema vibrant LIGHT, warna solid (tanpa gradien), sidebar + header layout */
+/* CPNS Tryout — Interface Design system
+   Direction: "ruang ujian resmi yang ramah" — light, solid colors, weight-first hierarchy.
+   Depth: subtle shadows + low-opacity rgba borders. Spacing: 4px grid. Radius scale: 8/12/16. */
 :root {
-  /* ground & surfaces */
-  --bg: #f4f7fb;
+  /* ground & surfaces — satu hue (biru-slate), hanya lightness yang bergeser */
+  --bg: #f4f6fa;
   --surface: #ffffff;
-  --surface-raised: #eef2f9;
-  --active: #e3ebf6;
+  --surface-raised: #edf1f7;
 
-  /* ink */
-  --text: #17223b;
-  --muted: #5a6b85;
-  --faint: #8595ad;
+  /* text hierarchy — empat level */
+  --text: #1a2438;
+  --text-2: #4a5875;
+  --text-3: #7b8aa5;
+  --text-4: #a5b1c5;
+  /* alias kompatibilitas */
+  --muted: var(--text-2);
+  --faint: var(--text-4);
 
-  /* brand anchor */
+  /* brand + identitas subtes (warna solid, dipakai hemat) */
   --accent: #118eea;
   --accent-tint: rgba(17, 142, 234, 0.1);
-
-  /* warna solid identitas */
-  --blue: #118eea;
-  --violet: #7c3aed;
+  --twk: #118eea;   --twk-soft: #e3f1fd;
+  --tiu: #7c3aed;   --tiu-soft: #f0e9fd;
+  --tkp: #16a34a;   --tkp-soft: #e5f6ec;
   --green: #16a34a;
   --orange: #ea8a0a;
   --red: #dc2626;
 
-  /* warna subtes — identitas per subtes */
-  --twk: #118eea;
-  --twk-soft: #e3f1fd;
-  --tiu: #7c3aed;
-  --tiu-soft: #f0e9fd;
-  --tkp: #16a34a;
-  --tkp-soft: #e5f6ec;
-
-  /* garis & kontrol */
-  --border: #dbe3ef;
-  --control: #c3cede;
-  --grid: #e5ebf4;
+  /* border progression — rgba, hilang saat tidak dicari */
+  --border: rgba(26, 36, 56, 0.08);
+  --border-strong: rgba(26, 36, 56, 0.14);
+  --focus-ring: 0 0 0 3px rgba(17, 142, 234, 0.25);
 
   /* status */
   --ok: #16a34a;      --ok-tint: rgba(22, 163, 74, 0.1);
   --warn: #d97706;    --warn-tint: rgba(217, 119, 6, 0.12);
   --danger: #dc2626;  --danger-tint: rgba(220, 38, 38, 0.1);
 
-  --radius-card: 14px;
-  --radius-control: 10px;
+  /* radius scale: kontrol 8, kartu 12, modal 16 */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 16px;
   --radius-chip: 999px;
+
+  /* spacing base 4px */
   --gap: 16px;
   --card-pad: 20px;
-  --font: "Inter", system-ui, -apple-system, sans-serif;
+  --font: var(--font-jakarta), "Inter", system-ui, sans-serif;
 
-  /* sidebar gelap */
-  --sidebar-bg: #17223b;
-  --sidebar-text: #aab6cc;
-  --sidebar-text-active: #ffffff;
-  --sidebar-border: #253352;
+  /* motion — fast, purposeful */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 140ms;
+  --dur-ui: 180ms;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Panel: putih dengan shadow lembut */
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+p { text-wrap: pretty; }
+
+/* ===== Panel ===== */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--card-pad);
-  box-shadow: 0 1px 3px rgba(23, 34, 59, 0.06);
+  box-shadow: 0 0 0 1px rgba(26, 36, 56, 0.03), 0 1px 2px rgba(26, 36, 56, 0.05);
 }
 
-/* Hero header: panel biru solid (bukan gradien) */
+/* Hero panel biru solid — dipakai hemat, satu per view */
 .card-hero {
-  background: var(--blue);
+  background: var(--accent);
   border: none;
   border-radius: var(--radius-card);
-  padding: 26px;
+  padding: 24px 26px;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(17, 142, 234, 0.25);
+  box-shadow: 0 2px 8px rgba(17, 142, 234, 0.28);
 }
 
-/* KPI / angka */
+/* Angka: tabular agar tidak goyang */
 .num { font-variant-numeric: tabular-nums; }
 td.num, th.num { text-align: right; }
 
-/* Tombol */
+/* ===== Tombol — min-height 40 (hit area), satu primary per view ===== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 40px;
   border-radius: var(--radius-control);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .btn-primary {
   background: var(--accent);
   color: #fff;
   border: none;
-  box-shadow: 0 3px 10px rgba(17, 142, 234, 0.3);
+  box-shadow: 0 1px 3px rgba(17, 142, 234, 0.4);
 }
-.btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
 
 .btn-secondary {
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--control);
+  border: 1px solid var(--border-strong);
 }
 .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
@@ -117,7 +124,7 @@ td.num, th.num { text-align: right; }
   border: none;
 }
 
-/* Badge status: pill penuh, tint berwarna */
+/* ===== Badge — pill tint, teks 12/600 ===== */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -134,12 +141,12 @@ td.num, th.num { text-align: right; }
 .badge-warn { background: var(--warn-tint); color: var(--warn); }
 .badge-danger { background: var(--danger-tint); color: var(--danger); }
 .badge-accent { background: var(--accent-tint); color: var(--accent); }
-.badge-neutral { background: var(--surface-raised); color: var(--muted); }
+.badge-neutral { background: var(--surface-raised); color: var(--text-2); }
 .badge-twk { background: var(--twk-soft); color: var(--twk); }
 .badge-tiu { background: var(--tiu-soft); color: var(--tiu); }
 .badge-tkp { background: var(--tkp-soft); color: var(--tkp); }
 
-/* Strip KPI dengan top-bar warna solid per segmen */
+/* ===== KPI strip — angka hero 28/600, label 11/600 tracked ===== */
 .kpi-strip {
   display: flex;
   flex-wrap: wrap;
@@ -147,77 +154,85 @@ td.num, th.num { text-align: right; }
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: 0 1px 3px rgba(23, 34, 59, 0.06);
+  box-shadow: 0 0 0 1px rgba(26, 36, 56, 0.03), 0 1px 2px rgba(26, 36, 56, 0.05);
 }
 .kpi-cell {
   flex: 1;
   min-width: 150px;
-  padding: 18px 20px;
+  padding: 16px 20px 18px;
   background: var(--surface);
   border-left: 1px solid var(--border);
-  position: relative;
-}
-.kpi-cell::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--kpi-color, var(--accent));
 }
 .kpi-cell:first-child { border-left: none; }
+.kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.kpi-value { font-size: 28px; font-weight: 600; line-height: 1.2; }
 
-/* Chip subtes besar: warna solid per subtes */
+/* ===== Chip subtes — identitas solid, warna komunikasi bukan dekorasi ===== */
 .subtes-card {
   border-radius: var(--radius-card);
-  padding: 16px;
+  padding: 14px;
   color: #fff;
   text-align: center;
   border: none;
 }
-.subtes-twk { background: var(--twk); box-shadow: 0 4px 12px rgba(17, 142, 234, 0.28); }
-.subtes-tiu { background: var(--tiu); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28); }
-.subtes-tkp { background: var(--tkp); box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28); }
+.subtes-twk { background: var(--twk); }
+.subtes-tiu { background: var(--tiu); }
+.subtes-tkp { background: var(--tkp); }
 
-/* Paket/kartu tryout: top-bar warna solid */
+/* ===== Kartu tryout — top-bar aksen tipis, lift halus saat hover ===== */
 .package-card {
   position: relative;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  padding: 18px 20px 20px;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.package-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(17, 142, 234, 0.25), 0 4px 12px rgba(26, 36, 56, 0.08);
 }
 .package-card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 4px;
+  height: 3px;
   background: var(--pkg-color, var(--accent));
 }
 
-/* Sidebar gelap */
+/* ===== Shell — sidebar canvas (bukan dunia terpisah), border halus ===== */
 .sidebar {
-  background: var(--sidebar-bg);
-  color: var(--sidebar-text);
+  background: var(--bg);
   width: 232px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  border-right: 1px solid var(--border);
 }
 .sidebar-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  min-height: 40px;
+  padding: 8px 14px;
   border-radius: var(--radius-control);
   font-size: 14px;
   font-weight: 500;
-  color: var(--sidebar-text);
-  transition: background 0.15s ease;
+  color: var(--text-2);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.sidebar-link:hover { background: rgba(255, 255, 255, 0.06); }
+.sidebar-link:hover { background: var(--surface-raised); color: var(--text); }
+.sidebar-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sidebar-link.active {
   background: var(--accent);
-  color: var(--sidebar-text-active);
+  color: #fff;
   font-weight: 600;
 }
 .sidebar-section {
@@ -225,15 +240,15 @@ td.num, th.num { text-align: right; }
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--text-4);
   padding: 0 14px;
-  margin: 18px 0 8px;
+  margin: 20px 0 6px;
 }
 
-/* Header topbar */
+/* Topbar — canvas, border rgba tipis */
 .topbar {
-  height: 60px;
-  background: var(--surface);
+  height: 56px;
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -241,10 +256,22 @@ td.num, th.num { text-align: right; }
   padding: 0 24px;
   flex-shrink: 0;
 }
+.topbar-title { font-size: 14px; font-weight: 600; }
 
-/* Input */
+/* ===== Input — sedikit lebih gelap (inset, "ketik di sini") ===== */
 input, textarea, select {
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
+  border-radius: var(--radius-control);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
 }
-input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+input::placeholder, textarea::placeholder { color: var(--text-4); }
+
+/* Motion: hormati preferensi reduksi */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
