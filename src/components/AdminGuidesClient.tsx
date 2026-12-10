@@ -1,20 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText, Upload } from "lucide-react";
+import { FileText, Upload, Trash2, Eye, EyeOff } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-interface Guide { id: number; title: string; filename: string; sizeBytes: number; uploadedAt: string }
+interface Guide { id: number; title: string; filename: string; sizeBytes: number; uploadedAt: string; visible: boolean }
 
 export default function AdminGuidesClient() {
   const [guides, setGuides] = useState<Guide[]>([]);
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Guide | null>(null);
 
   async function load() {
     const res = await fetch("/api/admin/guides");
@@ -33,6 +43,22 @@ export default function AdminGuidesClient() {
     const data = await res.json();
     if (!res.ok) { setMsg(data.error); return; }
     setTitle(""); setFile(null); load();
+  }
+
+  async function toggleVisible(g: Guide) {
+    await fetch(`/api/admin/guides/${g.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visible: !g.visible }),
+    });
+    load();
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    await fetch(`/api/admin/guides/${deleting.id}`, { method: "DELETE" });
+    setDeleting(null);
+    load();
   }
 
   const fmt = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -82,16 +108,26 @@ export default function AdminGuidesClient() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold truncate">{g.title}</div>
-                  <div className="text-xs num text-muted-foreground">{fmt(g.sizeBytes)}</div>
+                  <div className="text-xs num text-muted-foreground">
+                    {fmt(g.sizeBytes)} · <span className={g.visible ? "text-ok" : "text-danger"}>{g.visible ? "Tampil" : "Disembunyikan"}</span>
+                  </div>
                 </div>
               </div>
-              <a
-                href={`/api/media/guides/${g.filename}`}
-                target="_blank"
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                Lihat
-              </a>
+              <div className="flex items-center gap-1 shrink-0">
+                <a
+                  href={`/api/media/guides/${g.filename}`}
+                  target="_blank"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  Lihat
+                </a>
+                <Button variant="ghost" size="icon-sm" aria-label={g.visible ? "Sembunyikan" : "Tampilkan"} onClick={() => toggleVisible(g)}>
+                  {g.visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Hapus panduan" className="text-danger hover:text-danger" onClick={() => setDeleting(g)}>
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -103,6 +139,20 @@ export default function AdminGuidesClient() {
           </Card>
         )}
       </div>
+
+      {/* Dialog konfirmasi hapus panduan */}
+      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Hapus panduan?</DialogTitle>
+            <DialogDescription className="text-xs">{deleting?.title}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setDeleting(null)}>Batal</Button>
+            <Button variant="destructive" onClick={doDelete}>Hapus</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Upload, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface QRow { id: number; subtes: string; category: string; contentMd: string; active: boolean }
 interface ImportResult { inserted: number; skipped: number; errors: { row: number; field: string; message: string }[] }
@@ -27,6 +35,11 @@ export default function AdminQuestionsClient() {
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<QRow | null>(null);
+  const [editCat, setEditCat] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [deleting, setDeleting] = useState<QRow | null>(null);
+  const [delErr, setDelErr] = useState<string | null>(null);
 
   async function load(p = 1) {
     const res = await fetch(`/api/admin/questions?page=${p}`);
@@ -36,6 +49,35 @@ export default function AdminQuestionsClient() {
     setPage(data.page);
   }
   useEffect(() => { load(); }, []);
+
+  async function toggleActive(q: QRow) {
+    await fetch(`/api/admin/questions/${q.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !q.active }),
+    });
+    load(page);
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    await fetch(`/api/admin/questions/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category: editCat, contentMd: editContent }),
+    });
+    setEditing(null);
+    load(page);
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    setDelErr(null);
+    const res = await fetch(`/api/admin/questions/${deleting.id}`, { method: "DELETE" });
+    if (!res.ok) { setDelErr((await res.json()).error ?? "Gagal hapus"); return; }
+    setDeleting(null);
+    load(page);
+  }
 
   async function doImport(e: React.FormEvent) {
     e.preventDefault();
@@ -120,8 +162,10 @@ export default function AdminQuestionsClient() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-20">Subtes</TableHead>
-                <TableHead className="w-40">Kategori</TableHead>
+                <TableHead className="w-36">Kategori</TableHead>
                 <TableHead>Soal</TableHead>
+                <TableHead className="w-16 text-center">Status</TableHead>
+                <TableHead className="w-28 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -136,11 +180,29 @@ export default function AdminQuestionsClient() {
                   <TableCell className="text-sm text-muted-foreground">
                     {q.contentMd.replace(/\n/g, " ").slice(0, 90)}
                   </TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant="secondary" className={`ring-0 ${q.active ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}>
+                      {q.active ? "Aktif" : "Nonaktif"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon-sm" aria-label="Edit soal" onClick={() => { setEditing(q); setEditCat(q.category); setEditContent(q.contentMd); }}>
+                        <Pencil className="size-4" aria-hidden />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={q.active ? "Nonaktifkan" : "Aktifkan"} onClick={() => toggleActive(q)}>
+                        {q.active ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label="Hapus soal" className="text-danger hover:text-danger" onClick={() => { setDeleting(q); setDelErr(null); }}>
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
               {questions.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
                     Bank soal kosong. Import CSV pertama di form atas.
                   </TableCell>
                 </TableRow>
@@ -161,6 +223,55 @@ export default function AdminQuestionsClient() {
           </Button>
         </div>
       )}
+
+      {/* Dialog edit soal */}
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Edit Soal #{editing?.id}</DialogTitle>
+            <DialogDescription className="text-xs num">
+              {editing?.subtes} · aktifkan/nonaktifkan dari tabel
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-cat" className="text-xs">Kategori</Label>
+              <Input id="edit-cat" className="h-10" value={editCat} onChange={(e) => setEditCat(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-content" className="text-xs">Soal (Markdown)</Label>
+              <textarea
+                id="edit-content"
+                className="min-h-40 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+              />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="ghost" onClick={() => setEditing(null)}>Batal</Button>
+              <Button onClick={saveEdit}>Simpan</Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog konfirmasi hapus soal */}
+      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Hapus soal #{deleting?.id}?</DialogTitle>
+            <DialogDescription className="text-xs num">
+              {delErr ?? "Soal akan dihapus permanen. Tidak bisa dibatalkan."}
+            </DialogDescription>
+          </DialogHeader>
+          {!delErr && (
+            <DialogFooter className="gap-2">
+              <Button variant="ghost" onClick={() => setDeleting(null)}>Batal</Button>
+              <Button variant="destructive" onClick={doDelete}>Hapus</Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,68 +4,24 @@ npm notice run 'next' dev -H 192.168.100.70 -p 3001
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 300ms
+✓ Ready in 382ms
 ✓ Running next.config.ts took 30ms
 - Cache Components enabled
 - Partial Prefetching enabled
 
-⚠ Slow filesystem detected. The benchmark took 370ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+⚠ Slow filesystem detected. The benchmark took 404ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
 See more: https://nextjs.org/docs/app/guides/local-development
- GET /admin/exams 200 in 323ms (next.js: 96ms, application-code: 227ms)
- GET /api/admin/exams 200 in 62ms (next.js: 35ms, application-code: 27ms)
- GET /api/admin/exams 200 in 6ms (next.js: 0.9ms, application-code: 6ms)
- GET /login 200 in 42ms (next.js: 4ms, application-code: 38ms)
- POST /api/auth/login 200 in 72ms (next.js: 17ms, application-code: 55ms)
- PATCH /api/admin/exams/2 200 in 1003ms (next.js: 539ms, application-code: 464ms)
- GET /api/admin/exams 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
- POST /api/auth/login 200 in 44ms (next.js: 0.8ms, application-code: 43ms)
- POST /api/attempts 423 in 26ms (next.js: 18ms, application-code: 8ms)
- POST /api/attempts 423 in 8ms (next.js: 0.9ms, application-code: 7ms)
- GET /app 200 in 182ms (next.js: 12ms, application-code: 170ms)
- POST /api/auth/login 200 in 49ms (next.js: 0.7ms, application-code: 49ms)
- PATCH /api/admin/exams/2 200 in 1276ms (next.js: 18ms, application-code: 1258ms)
- POST /api/auth/login 200 in 42ms (next.js: 0.6ms, application-code: 42ms)
- POST /api/attempts 403 in 6ms (next.js: 0.6ms, application-code: 5ms)
- POST /api/attempts 201 in 440ms (next.js: 0.6ms, application-code: 439ms)
- GET /app 200 in 122ms (next.js: 0.8ms, application-code: 121ms)
- GET /login 200 in 31ms (next.js: 0.8ms, application-code: 30ms)
- POST /api/auth/login 200 in 45ms (next.js: 0.8ms, application-code: 44ms)
- GET /app 200 in 63ms (next.js: 1.8ms, application-code: 61ms)
- GET /app/attempt/new?examId=2 200 in 115ms (next.js: 10ms, application-code: 104ms)
- POST /api/auth/login 200 in 37ms (next.js: 0.7ms, application-code: 36ms)
- PATCH /api/admin/exams/2 200 in 462ms (next.js: 12ms, application-code: 451ms)
-✓ Compiled in 58ms
- POST /api/auth/login 200 in 41ms (next.js: 0.7ms, application-code: 41ms)
- POST /api/attempts 201 in 509ms (next.js: 0.7ms, application-code: 508ms)
- POST /api/attempts/15/state 405 in 485ms (next.js: 481ms, application-code: 4ms)
- POST /api/auth/login 200 in 41ms (next.js: 0.7ms, application-code: 40ms)
- GET /api/attempts/15/state 200 in 550ms (next.js: 7ms, application-code: 543ms)
- POST /api/attempts/15/enter 200 in 504ms (next.js: 495ms, application-code: 8ms)
- POST /api/attempts/15/answer 200 in 1645ms (next.js: 478ms, application-code: 1167ms)
- POST /api/attempts/15/answer 200 in 2.9s (next.js: 7ms, application-code: 2.9s)
- POST /api/attempts/15/enter 200 in 502ms (next.js: 9ms, application-code: 493ms)
- POST /api/attempts/15/enter 200 in 502ms (next.js: 12ms, application-code: 489ms)
- POST /api/attempts/15/finish 200 in 958ms (next.js: 483ms, application-code: 476ms)
-⨯ TypeError: Cannot read properties of null (reading 'uid')
-    at AppMainLayout (src/app/app/(main)/layout.tsx:12:69)
-  10 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
-  11 |   const session = await getSessionFromRequest(new Request("http://local/app", { headers: { Cookie: all } }));
-> 12 |   const user = await prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } });
-     |                                                                     ^
-  13 |
-  14 |   return (
-  15 |     <Shell {
-  digest: '3985225041'
-}
- GET /app/graph 307 in 114ms (next.js: 4ms, application-code: 109ms)
- GET /login 200 in 78ms (next.js: 0.7ms, application-code: 77ms)
- GET /login 200 in 26ms (next.js: 0.6ms, application-code: 26ms)
- POST /api/auth/login 200 in 44ms (next.js: 0.8ms, application-code: 43ms)
- GET /app 200 in 56ms (next.js: 1.0ms, application-code: 55ms)
- GET /app/graph 200 in 66ms (next.js: 0.6ms, application-code: 65ms)
- GET /api/me/features 200 in 25ms (next.js: 16ms, application-code: 9ms)
- GET /api/me/features 200 in 16ms (next.js: 0.6ms, application-code: 15ms)
- GET /api/attempts 200 in 11ms (next.js: 0.6ms, application-code: 11ms)
- GET /api/attempts 200 in 16ms (next.js: 0.6ms, application-code: 15ms)
- GET /api/me/telemetry 200 in 29ms (next.js: 18ms, application-code: 11ms)
- GET /api/me/telemetry 200 in 9ms (next.js: 0.6ms, application-code: 9ms)
+ GET /login 200 in 233ms (next.js: 90ms, application-code: 143ms)
+ GET /login 200 in 32ms (next.js: 1.0ms, application-code: 31ms)
+ POST /api/auth/login 200 in 128ms (next.js: 33ms, application-code: 95ms)
+ GET /admin 200 in 74ms (next.js: 11ms, application-code: 63ms)
+ GET /admin/questions 200 in 88ms (next.js: 4ms, application-code: 84ms)
+ GET /api/admin/questions?page=1 200 in 26ms (next.js: 16ms, application-code: 10ms)
+ GET /api/admin/questions?page=1 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
+ PATCH /api/admin/questions/9 200 in 981ms (next.js: 483ms, application-code: 498ms)
+ GET /api/admin/questions?page=1 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+ PATCH /api/admin/questions/9 200 in 578ms (next.js: 8ms, application-code: 569ms)
+ GET /api/admin/questions?page=1 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
+ GET /admin/users 200 in 66ms (next.js: 5ms, application-code: 61ms)
+ GET /api/admin/users 200 in 27ms (next.js: 18ms, application-code: 9ms)
+ GET /api/admin/users 200 in 10ms (next.js: 0.7ms, application-code: 9ms)

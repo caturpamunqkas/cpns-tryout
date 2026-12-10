@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus, KeyRound } from "lucide-react";
+import { UserPlus, KeyRound, Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,9 @@ export default function AdminUsersClient() {
   const [reset, setReset] = useState<{ id: number; email: string } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [newPassword, setNewPassword] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: number; name: string; email: string } | null>(null);
+  const [editName, setEditName] = useState("");
+  const [deleting, setDeleting] = useState<{ id: number; name: string; email: string } | null>(null);
 
   async function load() {
     const res = await fetch("/api/admin/users");
@@ -85,6 +88,25 @@ export default function AdminUsersClient() {
       setNewPassword(data.tempPassword);
     }
     setResetting(false);
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    await fetch(`/api/admin/users/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: editName }),
+    });
+    setEditing(null);
+    load();
+  }
+
+  async function doDelete() {
+    if (!deleting) return;
+    const res = await fetch(`/api/admin/users/${deleting.id}`, { method: "DELETE" });
+    if (!res.ok) { setMsg((await res.json()).error ?? "Gagal hapus"); setDeleting(null); return; }
+    setDeleting(null);
+    load();
   }
 
   return (
@@ -141,6 +163,12 @@ export default function AdminUsersClient() {
                 <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={() => { setNewPassword(null); setReset({ id: u.id, email: u.email }); }}>
                   <KeyRound className="size-3.5" aria-hidden />
                   Reset Password
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Edit nama" onClick={() => { setEditing({ id: u.id, name: u.name, email: u.email }); setEditName(u.name); }}>
+                  <Pencil className="size-4" aria-hidden />
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Hapus peserta" className="text-danger hover:text-danger" onClick={() => setDeleting({ id: u.id, name: u.name, email: u.email })}>
+                  <Trash2 className="size-4" aria-hidden />
                 </Button>
               </div>
             </CardContent>
@@ -213,6 +241,39 @@ export default function AdminUsersClient() {
               </DialogFooter>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      {/* Dialog edit nama */}
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Edit nama peserta</DialogTitle>
+            <DialogDescription className="text-xs num">{editing?.email}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="edit-name" className="text-xs">Nama</Label>
+            <Input id="edit-name" className="h-10" value={editName} onChange={(e) => setEditName(e.target.value)} />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setEditing(null)}>Batal</Button>
+            <Button onClick={saveEdit}>Simpan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog konfirmasi hapus peserta */}
+      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Hapus peserta?</DialogTitle>
+            <DialogDescription className="text-xs num">
+              {deleting?.name} ({deleting?.email}) — semua riwayat tryout & paket akan dihapus permanen.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setDeleting(null)}>Batal</Button>
+            <Button variant="destructive" onClick={doDelete}>Hapus</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
