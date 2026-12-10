@@ -1,7 +1,7 @@
 # CPNS Tryout — Design System
 
 ## Stack keputusan (Des 2026)
-Komponen interaktif baru pakai **shadcn/ui** (Base UI primitive + CVA + tailwind-merge, di `src/components/ui/`). Styling komponen shadcn mengikuti token system.md via bridge di `src/app/globals.css` (`--primary`→`--accent` #118eea, `--radius-md`→8, `--radius-lg`→12, `--radius-xl`→16). Komponen lama (btn/badge/card di theme.css) tetap dipakai; migrasi bertahap saat disentuh. Skill `shadcn` + `migrate-radix-to-base` ter-install di Hermes.
+**Full shadcn/ui.** Semua UI dibangun dari komponen `src/components/ui/*` (Base UI primitive + CVA + tailwind-merge): Card, Button, Badge, Input, Label, Alert, Dialog, Table, Progress, Skeleton, Separator. `src/theme.css` hanya berisi token (warna/radius/font) + utilitas `.num`; tidak ada kelas komponen lagi. Token dipetakan ke Tailwind di `src/app/globals.css` (`@theme inline`): `bg-primary`, `text-muted-foreground`, `bg-twk/tiu/tkp`, `bg-ok-soft`, `text-warn`, dll. Ikon: Lucide 16px monochrome. Halaman baru wajib memakai komponen ini, bukan div/kelas ad-hoc.
 
 ## Direction
 "Ruang ujian resmi yang ramah" — tegas, hierarki jelas, tidak gadis. Light theme, warna solid (tanpa gradien), one accent (#118eea) + identitas warna subtes sebagai satu-satunya penggunaan warna lain.
