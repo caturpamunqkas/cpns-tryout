@@ -8,6 +8,7 @@ import { ChartLine, Sparkles, BookOpen, ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export const instant = false;
 
@@ -17,7 +18,12 @@ const SUBTES = [
   { key: "tkp", label: "TKP", bg: "bg-tkp", soft: "bg-tkp-soft text-tkp" },
 ] as const;
 
-export default async function AppHome() {
+export default async function AppHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const cookieStore = await cookies();
   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
   const session = await getSessionFromRequest(new Request("http://local", { headers: { Cookie: all } }));
@@ -28,6 +34,11 @@ export default async function AppHome() {
 
   return (
     <div className="max-w-5xl">
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       {/* Header halaman — hero solid biru, satu per view */}
       <Card className="bg-primary text-primary-foreground ring-0 border-0 overflow-hidden">
         <CardContent className="flex items-center justify-between flex-wrap gap-4">

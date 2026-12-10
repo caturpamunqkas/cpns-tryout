@@ -34,13 +34,17 @@ export default async function NewAttemptPage({
     const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
     const s = await getSessionFromRequest(new Request("http://local", { headers: { Cookie: all } }));
     if (!s) redirect("/login");
+
+    let attempt;
     try {
-      const attempt = await startAttempt(prisma, s.uid, Number(examId));
-      redirect(`/app/attempt/${attempt.id}`);
+      attempt = await startAttempt(prisma, s.uid, Number(examId));
     } catch (e) {
+      // JANGAN tangkap redirect: `redirect()` di Next melempar NEXT_REDIRECT,
+      // yang tertangkap catch ini dan berubah jadi /app?error=NEXT_REDIRECT.
       const msg = (e as { message?: string }).message ?? "Tidak dapat memulai";
       redirect(`/app?error=${encodeURIComponent(msg)}`);
     }
+    redirect(`/app/attempt/${attempt.id}`);
   }
 
   const cfg = JSON.parse(exam.config) as Record<string, { count: number; durationMin: number }>;
