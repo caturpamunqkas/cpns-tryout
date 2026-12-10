@@ -88,15 +88,18 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
         </p>
       </div>
 
-      {/* Focal: nilai akhir — display 34/600 + ekspresi bobot SKD 30/40/30 */}
+      {/* Focal: nilai akhir — display 34 + /100 + ekspresi bobot SKD 30/40/30 */}
       <Card className="bg-primary text-primary-foreground ring-0 border-0">
-        <CardContent className="flex items-end justify-between flex-wrap gap-4">
+        <CardContent className="flex items-center justify-between flex-wrap gap-x-6 gap-y-3">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary-foreground/75">
               Nilai Akhir · bobot TWK 30 · TIU 40 · TKP 30
             </div>
-            <div className="num mt-1 text-[34px] font-semibold leading-[1.1]">
-              {data.scores.final ?? "—"}
+            <div className="flex items-baseline gap-1.5 mt-0.5">
+              <span className="num text-[34px] font-semibold leading-none">
+                {data.scores.final ?? "—"}
+              </span>
+              <span className="text-sm font-medium text-primary-foreground/60">/100</span>
             </div>
           </div>
           <div className="flex gap-2">
@@ -159,15 +162,19 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
                   return (
                     <div
                       key={o.key}
-                      className={`flex items-center gap-2 rounded-md border px-3 py-1.5 ${
-                        own ? "bg-accent" : "bg-card"
-                      } ${key ? "border-ok" : "border-border"}`}
+                      className={`flex items-center gap-2 rounded-md border px-3 py-2 ${
+                        own ? "bg-accent border-transparent" : key ? "bg-ok-soft/40 border-ok" : "bg-card border-border"
+                      }`}
                     >
-                      <span className="text-xs font-semibold text-muted-foreground">{o.key}.</span>
-                      <span>{o.text}</span>
-                      {own && <Badge className="bg-accent text-accent-foreground ring-0 ml-auto">Jawabanmu</Badge>}
+                      <span className="text-xs font-semibold text-muted-foreground shrink-0">{o.key}.</span>
+                      <span className="flex-1 min-w-0">{o.text}</span>
+                      {own && (
+                        <Badge className="bg-accent text-accent-foreground ring-0 ml-auto shrink-0">
+                          Jawabanmu
+                        </Badge>
+                      )}
                       {data.features.answerKey && key && (
-                        <Badge className="bg-ok-soft text-ok ring-0 ml-auto">Kunci</Badge>
+                        <Badge className="bg-ok-soft text-ok ring-0 shrink-0">Kunci</Badge>
                       )}
                     </div>
                   );

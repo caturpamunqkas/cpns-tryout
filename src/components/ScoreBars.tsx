@@ -15,7 +15,8 @@ const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "
 
 /**
  * Signature: garis passing hidup di dalam bar — posisi passing grade ditandai
- * garis vertikal; delta "di atas/di bawah passing" menggantikan badge biner.
+ * garis vertikal + label "passing N"; delta "di atas/di bawah passing"
+ * menggantikan badge biner.
  */
 export default function ScoreBars({ scores }: { scores: ScoreData }) {
   return (
@@ -32,14 +33,15 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
 
         return (
           <Card key={k} size="sm">
-            <CardContent className="flex flex-col gap-3">
-              <div className="flex items-baseline justify-between">
-                <div className="flex items-baseline gap-1.5">
+            <CardContent className="flex flex-col gap-3.5">
+              {/* Label + skor + delta — satu baris, rapat */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-baseline gap-1.5 min-w-0">
                   <span className="text-sm font-semibold">{k}</span>
                   <span className="text-xs text-muted-foreground">· max {max}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`num text-lg font-semibold ${pass ? "text-ok" : "text-warn"}`}>{raw}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="num text-lg font-semibold leading-none">{raw}</span>
                   <Badge
                     variant="secondary"
                     className={`gap-1 ring-0 ${pass ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}
@@ -50,24 +52,35 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
                 </div>
               </div>
 
-              <div
-                className="relative h-2 w-full rounded-full bg-secondary"
-                role="meter"
-                aria-label={`${k}: ${raw} dari ${max}, passing ${passing}`}
-                aria-valuenow={raw}
-                aria-valuemin={0}
-                aria-valuemax={max}
-              >
+              {/* Bar skor dengan garis passing berlabel */}
+              <div className="relative pt-1 pb-0.5">
                 <div
-                  className={`absolute inset-y-0 left-0 rounded-full ${SUBTES_BG[k]}`}
-                  style={{ width: `${pct}%`, transition: "width 180ms cubic-bezier(0.23,1,0.32,1)" }}
-                />
-                {/* GARIS PASSING — penanda posisi passing grade di dalam bar */}
-                <div
-                  className="absolute -top-1 -bottom-1 w-0.5 -ml-px rounded-full bg-foreground"
-                  style={{ left: `${passPct}%` }}
+                  className="relative h-2 w-full rounded-full bg-secondary"
+                  role="meter"
+                  aria-label={`${k}: ${raw} dari ${max}, passing ${passing}`}
+                  aria-valuenow={raw}
+                  aria-valuemin={0}
+                  aria-valuemax={max}
+                >
+                  <div
+                    className={`absolute inset-y-0 left-0 rounded-full ${SUBTES_BG[k]}`}
+                    style={{ width: `${pct}%`, transition: "width 180ms cubic-bezier(0.23,1,0.32,1)" }}
+                  />
+                  {/* GARIS PASSING */}
+                  <div
+                    className="absolute -top-1 -bottom-1 w-0.5 -ml-px rounded-full bg-foreground"
+                    style={{ left: `${passPct}%` }}
+                    aria-hidden
+                  />
+                </div>
+                {/* Label passing — menempel di atas garis, diklem agar tidak keluar kartu */}
+                <span
+                  className="absolute -top-2.5 -translate-x-1/2 text-[10px] font-medium tabular-nums text-muted-foreground"
+                  style={{ left: `clamp(26px, ${passPct}%, calc(100% - 26px))` }}
                   aria-hidden
-                />
+                >
+                  passing {passing}
+                </span>
               </div>
             </CardContent>
           </Card>
