@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import ScoreTrend, { type TrendPoint } from "@/components/ScoreTrend";
-import { Card, CardContent } from "@/components/ui/card";
+import CategoryAccuracy, { type CategoryStat } from "@/components/CategoryAccuracy";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -12,13 +16,20 @@ interface AttemptItem {
   examId: number;
   status: string;
   startedAt: string;
+  scoreTwk: number | null;
+  scoreTiu: number | null;
+  scoreTkp: number | null;
   scoreFinal: number | null;
   exam: { title: string };
 }
 
+const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "bg-tkp" };
+
 export default function GraphClient() {
   const router = useRouter();
   const [trend, setTrend] = useState<TrendPoint[] | null>(null);
+  const [attempts, setAttempts] = useState<AttemptItem[]>([]);
+  const [cats, setCats] = useState<CategoryStat[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,30 +38,45 @@ export default function GraphClient() {
       if (!f.ok) { router.push("/login"); return; }
       const { features } = await f.json();
       if (!features.score_graph) { router.push("/app"); return; }
+
       const r = await fetch("/api/attempts");
       const data = await r.json();
-      const finished = (data.attempts as AttemptItem[])
-        .filter((a) => a.status === "FINISHED" && a.scoreFinal != null)
-        .slice(0, 12)
-        .reverse();
-      setTrend(finished.map((a, i) => ({ label: `#${i + 1}`, score: a.scoreFinal ?? 0 })));
+      const all = data.attempts as AttemptItem[];
+      const finished = all.filter((a) => a.status === "FINISHED" && a.scoreFinal != null);
+      setAttempts(finished);
+      setTrend(finished.slice(0, 12).reverse().map((a, i) => ({ label: `#${i + 1}`, score: a.scoreFinal ?? 0 })));
+
+      const t = await fetch("/api/me/telemetry");
+      if (t.ok) {
+        const tel = await t.json();
+        setCats((tel.categories as CategoryStat[]) ?? []);
+      }
     })().catch(() => setError("Gagal memuat grafik"));
   }, [router]);
 
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+
   return (
-    <div className="flex flex-col gap-5 max-w-3xl mx-auto w-full">
+    <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full">
       <div>
         <h1 className="text-xl font-semibold">Grafik Skor</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir dari tryout yang sudah selesai.</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir & akurasi per kategori dari tryout selesai.</p>
       </div>
 
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* Tren skor akhir */}
       <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold">Tren Nilai Akhir</CardTitle>
+        </CardHeader>
         <CardContent>
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : trend === null ? (
+          {trend === null ? (
             <Skeleton className="h-60 w-full rounded-lg" />
           ) : trend.length === 0 ? (
             <div className="text-sm text-muted-foreground py-10 text-center">Belum ada tryout selesai.</div>
@@ -59,6 +85,53 @@ export default function GraphClient() {
           )}
         </CardContent>
       </Card>
+
+      {/* Akurasi per kategori */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold">Akurasi per Kategori</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {cats === null ? (
+            <Skeleton className="h-72 w-full rounded-lg" />
+          ) : cats.length === 0 ? (
+            <div className="text-sm text-muted-foreground py-10 text-center">Belum ada data kategori.</div>
+          ) : (
+            <CategoryAccuracy data={cats} />
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Riwayat tryout */}
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">Riwayat Tryout</h2>
+        {attempts.map((a) => (
+          <Link key={a.id} href={`/app/attempt/${a.id}/result`} className="group">
+            <Card size="sm" className="transition-shadow group-hover:ring-primary/40">
+              <CardContent className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{a.exam.title}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5 num">{fmtDate(a.startedAt)}</div>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge className={`${SUBTES_BG.TWK} text-primary-foreground ring-0 num`}>TWK {a.scoreTwk ?? 0}</Badge>
+                  <Badge className={`${SUBTES_BG.TIU} text-primary-foreground ring-0 num`}>TIU {a.scoreTiu ?? 0}</Badge>
+                  <Badge className={`${SUBTES_BG.TKP} text-primary-foreground ring-0 num`}>TKP {a.scoreTkp ?? 0}</Badge>
+                  <span className="num text-lg font-semibold">{a.scoreFinal}</span>
+                  <ArrowRight className="size-4 text-muted-foreground shrink-0" aria-hidden />
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
+        {attempts.length === 0 && (
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              Belum ada tryout selesai. Mulai tryout dari katalog.
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
