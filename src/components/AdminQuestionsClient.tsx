@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Markdown from "@/components/Markdown";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +20,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface QRow { id: number; subtes: string; category: string; contentMd: string; active: boolean }
+interface QRow {
+  id: number;
+  subtes: string;
+  category: string;
+  subcategory: string | null;
+  contentMd: string;
+  images: string[];
+  options: { key: string; text: string }[];
+  answerKey: string | null;
+  optionScores: Record<string, number> | null;
+  discussionMd: string | null;
+  active: boolean;
+}
 interface ImportResult { inserted: number; skipped: number; errors: { row: number; field: string; message: string }[] }
 
 const SUBTES_BADGE: Record<string, string> = {
@@ -40,6 +54,7 @@ export default function AdminQuestionsClient() {
   const [editContent, setEditContent] = useState("");
   const [deleting, setDeleting] = useState<QRow | null>(null);
   const [delErr, setDelErr] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<QRow | null>(null);
 
   async function load(p = 1) {
     const res = await fetch(`/api/admin/questions?page=${p}`);
@@ -187,6 +202,9 @@ export default function AdminQuestionsClient() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon-sm" aria-label="Lihat detail" onClick={() => setViewing(q)}>
+                        <Eye className="size-4" aria-hidden />
+                      </Button>
                       <Button variant="ghost" size="icon-sm" aria-label="Edit soal" onClick={() => { setEditing(q); setEditCat(q.category); setEditContent(q.contentMd); }}>
                         <Pencil className="size-4" aria-hidden />
                       </Button>
@@ -223,6 +241,66 @@ export default function AdminQuestionsClient() {
           </Button>
         </div>
       )}
+
+      {/* Dialog lihat detail soal */}
+      <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center gap-2 flex-wrap">
+              <DialogTitle className="text-sm font-semibold">Soal #{viewing?.id}</DialogTitle>
+              <Badge className={`${SUBTES_BADGE[viewing?.subtes ?? ""] ?? "bg-secondary"} ring-0`}>{viewing?.subtes}</Badge>
+              <Badge variant="secondary" className="ring-0">{viewing?.category}{viewing?.subcategory ? ` · ${viewing.subcategory}` : ""}</Badge>
+            </div>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 text-sm">
+            <div>
+              <Markdown content={viewing?.contentMd ?? ""} images={viewing?.images ?? []} />
+            </div>
+            <Separator />
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Pilihan Jawaban</div>
+              <div className="flex flex-col gap-1.5">
+                {(viewing?.options ?? []).map((o) => {
+                  const isKey = viewing?.subtes === "TKP" ? false : viewing?.answerKey === o.key;
+                  const score = viewing?.optionScores?.[o.key];
+                  return (
+                    <div
+                      key={o.key}
+                      className={`flex items-center gap-2.5 rounded-md border px-3 py-2 ${
+                        isKey || score === 5 ? "border-ok bg-ok-soft/40" : "border-border"
+                      }`}
+                    >
+                      <span className="text-xs font-semibold text-muted-foreground shrink-0">{o.key}.</span>
+                      <span className="flex-1 min-w-0">{o.text}</span>
+                      {isKey && <Badge className="bg-ok-soft text-ok ring-0 shrink-0">Kunci</Badge>}
+                      {viewing?.subtes === "TKP" && score != null && (
+                        <Badge variant="secondary" className="ring-0 num shrink-0">{score} poin</Badge>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {viewing?.discussionMd && (
+              <>
+                <Separator />
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Pembahasan</div>
+                  <div className="rounded-md bg-secondary p-3">
+                    <Markdown content={viewing.discussionMd} />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setViewing(null)}>Tutup</Button>
+            <Button onClick={() => { if (viewing) { setEditing(viewing); setEditCat(viewing.category); setEditContent(viewing.contentMd); } setViewing(null); }}>
+              Edit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog edit soal */}
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>

@@ -10,7 +10,29 @@ export const GET = withAuth("ADMIN", async (req) => {
     orderBy: { id: "desc" },
     skip: (page - 1) * perPage,
     take: perPage,
-    select: { id: true, subtes: true, category: true, contentMd: true, active: true },
+    select: {
+      id: true,
+      subtes: true,
+      category: true,
+      subcategory: true,
+      contentMd: true,
+      images: true,
+      options: true,
+      answerKey: true,
+      optionScores: true,
+      discussionMd: true,
+      active: true,
+    },
   });
-  return json({ total, page, perPage, questions });
+  return json({
+    total,
+    page,
+    perPage,
+    questions: questions.map((q) => ({
+      ...q,
+      images: JSON.parse(q.images) as string[],
+      options: JSON.parse(q.options) as { key: string; text: string }[],
+      optionScores: q.optionScores ? (JSON.parse(q.optionScores) as Record<string, number>) : null,
+    })),
+  });
 });
