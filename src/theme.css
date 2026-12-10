@@ -1,0 +1,50 @@
+/* CPNS Tryout — tema dashboard gelap-kartu (preferensi user: slate #0b1120, aksen #118eea) */
+:root {
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-raised: #16203a;
+  --accent: #118eea;
+  --accent-tint: rgba(17, 142, 234, 0.14);
+  --muted: #64748b;
+  --text: #e2e8f0;
+  --border: #1e293b;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --gap: 16px;
+  --card-pad: 20px;
+  --font: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge-ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); }
+.badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+.badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+.badge-accent { background: var(--accent-tint); color: var(--accent); }
+
+.num { font-variant-numeric: tabular-nums; }
