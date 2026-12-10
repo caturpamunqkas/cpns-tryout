@@ -33,7 +33,7 @@ function cfgKey(subtes: Subtes): keyof ExamConfig {
   return subtes.toLowerCase() as keyof ExamConfig;
 }
 
-export async function startAttempt(db: AnyDb, userId: number, examId: number, now = Date.now()) {
+export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now()) {
   const check = await canStartAttempt(db, userId);
   if (!check.ok) throw new GatingError(check.reason!);
 
