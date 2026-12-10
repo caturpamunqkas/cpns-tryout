@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  PESERTA
+}
+
+enum Subtes {
+  TWK
+  TIU
+  TKP
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  FINISHED
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  passwordHash String
+  name         String
+  role         Role        @default(PESERTA)
+  createdAt    DateTime    @default(now())
+  packages     UserPackage[]
+  attempts     Attempt[]
+}
+
+model Package {
+  id           Int           @id @default(autoincrement())
+  code         String        @unique // lite | basic | pro
+  name         String
+  quota        Int
+  durationDays Int? // masa berlaku opsional sejak aktivasi
+  features     String // JSON array of feature codes
+  userPackages UserPackage[]
+}
+
+model UserPackage {
+  id             Int       @id @default(autoincrement())
+  userId         Int
+  packageId      Int
+  quotaRemaining Int
+  expiresAt      DateTime?
+  active         Boolean   @default(true)
+  activatedAt    DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id])
+  package        Package   @relation(fields: [packageId], references: [id])
+
+  @@index([userId, active])
+}
+
+model Exam {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  description String?
+  config      String // JSON: { twk: {count, durationMin}, tiu: {...}, tkp: {...} }
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  attempts    Attempt[]
+}
+
+model Question {
+  id            Int      @id @default(autoincrement())
+  subtes        Subtes
+  category      String
+  subcategory   String?
+  contentMd     String
+  images        String   @default("[]") // JSON array of filenames
+  options       String // JSON array [{key: "A", text: "..."}]
+  answerKey     String? // A-E untuk TWK/TIU
+  optionScores  String? // JSON {"A":5,...} untuk TKP
+  discussionMd  String?
+  active        Boolean  @default(true)
+  contentHash   String // sha256(subtes+category+contentMd) untuk dedup import
+  createdAt     DateTime @default(now())
+  attempts      AttemptQuestion[]
+
+  @@index([subtes, category, active])
+  @@index([contentHash])
+}
+
+model Attempt {
+  id          Int           @id @default(autoincrement())
+  userId      Int
+  examId      Int
+  status      AttemptStatus @default(IN_PROGRESS)
+  startedAt   DateTime      @default(now())
+  finishedAt  DateTime?
+  subtesState String // JSON array [{subtes, status: LOCKED|ACTIVE|DONE, enteredAt?, deadline?, exitedAt?}]
+  scoreTwk    Float?
+  scoreTiu    Float?
+  scoreTkp    Float?
+  scoreFinal  Float?
+  user        User          @relation(fields: [userId], references: [id])
+  exam        Exam          @relation(fields: [examId], references: [id])
+  questions   AttemptQuestion[]
+
+  @@index([userId, status])
+}
+
+model AttemptQuestion {
+  id          Int      @id @default(autoincrement())
+  attemptId   Int
+  questionId  Int
+  order       Int
+  subtes      Subtes
+  finalChoice String?
+  changeCount Int      @default(0)
+  durationMs  Int      @default(0)
+  attempt     Attempt  @relation(fields: [attemptId], references: [id])
+  question    Question @relation(fields: [questionId], references: [id])
+  events      AnswerEvent[]
+
+  @@unique([attemptId, order])
+  @@index([attemptId, subtes])
+}
+
+model AnswerEvent {
+  id                Int             @id @default(autoincrement())
+  attemptQuestionId Int
+  fromChoice        String?
+  toChoice          String?
+  at                DateTime        @default(now())
+  attemptQuestion   AttemptQuestion @relation(fields: [attemptQuestionId], references: [id])
+}
+
+model GuideDoc {
+  id         Int      @id @default(autoincrement())
+  title      String
+  filename   String   @unique
+  sizeBytes  Int
+  visible    Boolean  @default(true)
+  uploadedAt DateTime @default(now())
+}
