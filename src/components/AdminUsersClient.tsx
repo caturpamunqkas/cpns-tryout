@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface UserRow {
   id: number;
@@ -10,27 +18,24 @@ interface UserRow {
   packages: { id: number; code: string; name: string; quotaRemaining: number; expiresAt: string | null }[];
 }
 
+const PACKAGES = [
+  { code: "lite", label: "Lite", quota: 10 },
+  { code: "basic", label: "Basic", quota: 20 },
+  { code: "pro", label: "Pro", quota: 50 },
+];
+
 export default function AdminUsersClient() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [activate, setActivate] = useState<{ id: number; email: string } | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
 
   async function load() {
     const res = await fetch("/api/admin/users");
     if (res.ok) setUsers((await res.json()).users);
   }
   useEffect(() => { load(); }, []);
-
-  // sinkron dialog native dengan state React
-  useEffect(() => {
-    const d = dialogRef.current;
-    if (!d) return;
-    if (activate && !d.open) d.showModal();
-    if (!activate && d.open) d.close();
-  }, [activate]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +64,6 @@ export default function AdminUsersClient() {
 
   return (
     <div className="max-w-4xl">
-      {/* Fokus halaman: daftar peserta. Form tambah ringkas di atas. */}
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-base font-semibold">
           Peserta <span className="num ml-1 text-sm font-medium" style={{ color: "var(--text-3)" }}>{users.length}</span>
@@ -82,7 +86,7 @@ export default function AdminUsersClient() {
           Email
           <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
-        <button type="submit" className="btn btn-primary px-4">Buat Akun</button>
+        <Button type="submit" className="px-4">Buat Akun</Button>
       </form>
 
       <div className="flex flex-col gap-2">
@@ -97,9 +101,9 @@ export default function AdminUsersClient() {
                 <span key={p.id} className="badge badge-accent">{p.name} · {p.quotaRemaining}</span>
               ))}
               {u.packages.length === 0 && <span className="badge badge-neutral">Belum aktif</span>}
-              <button onClick={() => setActivate({ id: u.id, email: u.email })} className="btn btn-secondary" style={{ minHeight: 32, padding: "0 12px", fontSize: 13 }}>
+              <Button variant="outline" size="sm" className="h-8 px-3 text-[13px]" onClick={() => setActivate({ id: u.id, email: u.email })}>
                 Aktivasi
-              </button>
+              </Button>
             </div>
           </div>
         ))}
@@ -110,31 +114,35 @@ export default function AdminUsersClient() {
         )}
       </div>
 
-      {/* Aktivasi paket — native dialog (Escape close, focus trap gratis) */}
-      <dialog ref={dialogRef} className="modal" onClose={() => setActivate(null)}>
-        <div className="text-sm font-semibold mb-1">
-          Aktivasi paket
-        </div>
-        <div className="text-xs mb-4" style={{ color: "var(--text-3)" }}>{activate?.email}</div>
-        <div className="flex flex-col gap-2">
-          {[
-            { code: "lite", label: "Lite", quota: 10 },
-            { code: "basic", label: "Basic", quota: 20 },
-            { code: "pro", label: "Pro", quota: 50 },
-          ].map((p) => (
-            <button
-              key={p.code}
-              onClick={() => doActivate(p.code)}
-              className="flex items-center justify-between px-4 text-sm font-medium"
-              style={{ minHeight: 40, borderRadius: "var(--radius-control)", border: "1px solid var(--border)", background: "var(--surface-raised)", cursor: "pointer" }}
-            >
-              <span>{p.label}</span>
-              <span className="num text-xs" style={{ color: "var(--text-3)" }}>{p.quota} tryout</span>
-            </button>
-          ))}
-          <button onClick={() => setActivate(null)} className="btn btn-secondary mt-2">Batal</button>
-        </div>
-      </dialog>
+      {/* Aktivasi paket — Dialog shadcn/Base UI: focus trap, Escape, ARIA lengkap */}
+      <Dialog open={activate !== null} onOpenChange={(open) => !open && setActivate(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Aktivasi paket</DialogTitle>
+            <DialogDescription className="text-xs num">{activate?.email}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            {PACKAGES.map((p) => (
+              <button
+                key={p.code}
+                onClick={() => doActivate(p.code)}
+                className="flex items-center justify-between px-4 text-sm font-medium hover:bg-muted/60"
+                style={{
+                  minHeight: 40,
+                  borderRadius: "var(--radius-control)",
+                  border: "1px solid var(--border)",
+                  background: "var(--surface-raised)",
+                  cursor: "pointer",
+                }}
+              >
+                <span>{p.label}</span>
+                <span className="num text-xs" style={{ color: "var(--text-3)" }}>{p.quota} tryout</span>
+              </button>
+            ))}
+            <Button variant="outline" className="mt-2" onClick={() => setActivate(null)}>Batal</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
