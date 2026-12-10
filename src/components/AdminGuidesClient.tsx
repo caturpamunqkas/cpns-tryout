@@ -38,7 +38,7 @@ export default function AdminGuidesClient() {
       <form onSubmit={upload} className="card mb-6 flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm flex-1">
           Judul
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
         </label>
         <input type="file" accept=".pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required className="text-sm" />
         <button type="submit" className="btn btn-primary h-9 px-4">Upload PDF</button>

@@ -45,11 +45,11 @@ export default function AdminExamsClient() {
       <form onSubmit={create} className="card flex flex-col gap-3 sm:flex-row sm:items-end mb-6">
         <label className="flex flex-col gap-1 text-sm flex-1">
           Judul
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
         </label>
         <label className="flex flex-col gap-1 text-sm flex-1">
           Slug
-          <input value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
+          <input value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="tryout-1" className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
         </label>
         <button type="submit" className="btn btn-primary h-9 px-4">Buat Tryout</button>
       </form>

@@ -29,41 +29,48 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex-1 flex items-center justify-center p-6">
-      <form onSubmit={submit} className="card w-full max-w-sm flex flex-col gap-4">
-        <div>
-          <h1 className="text-lg font-semibold">Masuk</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-            CPNS Tryout — akun dibuat oleh administrator.
-          </p>
+    <main className="flex-1 flex items-center justify-center p-6" style={{ background: "var(--bg)" }}>
+      <div className="w-full max-w-sm flex flex-col gap-4">
+        {/* Hero header gradien */}
+        <div className="card-hero text-center">
+          <div className="text-2xl font-bold">CPNS Tryout</div>
+          <div className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.85)" }}>
+            Simulasi CAT SKD — TWK · TIU · TKP
+          </div>
         </div>
-        {error && <span className="badge badge-danger">{error}</span>}
-        <label className="flex flex-col gap-1.5 text-sm">
-          Email
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-9 rounded px-3 text-sm bg-black/20"
-            style={{ border: "1px solid var(--border)" }}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Password
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="h-9 rounded px-3 text-sm bg-black/20"
-            style={{ border: "1px solid var(--border)" }}
-          />
-        </label>
-        <button type="submit" disabled={loading} className="btn btn-primary h-9 w-full">
-          {loading ? "Memproses…" : "Masuk"}
-        </button>
-      </form>
+
+        <form onSubmit={submit} className="card flex flex-col gap-4">
+          {error && <span className="badge badge-danger">{error}</span>}
+          <label className="flex flex-col gap-1.5 text-sm">
+            Email
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-10 rounded px-3 text-sm"
+              style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm">
+            Password
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-10 rounded px-3 text-sm"
+              style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+            />
+          </label>
+          <button type="submit" disabled={loading} className="btn btn-primary h-10 w-full">
+            {loading ? "Memproses…" : "Masuk"}
+          </button>
+          <div className="text-xs text-center" style={{ color: "var(--muted)" }}>
+            Akun dibuat oleh administrator.
+          </div>
+        </form>
+      </div>
     </main>
   );
 }

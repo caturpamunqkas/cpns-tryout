@@ -12,36 +12,28 @@ export default async function AdminHome() {
   ]);
 
   const stats = [
-    { label: "Peserta", value: users },
-    { label: "Tryout", value: exams },
-    { label: "Bank Soal", value: questions },
-    { label: "Attempt", value: attempts },
-    { label: "Paket Aktif", value: packages },
+    { label: "Peserta", value: users, grad: "var(--grad-primary)" },
+    { label: "Tryout", value: exams, grad: "var(--grad-violet)" },
+    { label: "Bank Soal", value: questions, grad: "var(--grad-success)" },
+    { label: "Attempt", value: attempts, grad: "var(--grad-warm)" },
+    { label: "Paket Aktif", value: packages, grad: "var(--grad-danger)" },
   ];
 
   return (
     <main className="p-8">
-      <h1 className="mb-1" style={{ fontSize: 24, fontWeight: 600 }}>Ringkasan</h1>
-      <div className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-        Kondisi bank soal dan peserta saat ini.
+      <div className="card-hero mb-6">
+        <h1 className="text-2xl font-bold">Ringkasan</h1>
+        <div className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.85)" }}>
+          Kondisi bank soal dan peserta saat ini.
+        </div>
       </div>
 
-      {/* Satu strip KPI terbagi garis, angka di ink (bukan accent) */}
-      <div
-        className="flex flex-wrap"
-        style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-card)", background: "var(--surface)" }}
-      >
-        {stats.map((s, i) => (
-          <div
-            key={s.label}
-            className="flex-1 min-w-[140px]"
-            style={{
-              padding: "16px 20px",
-              borderLeft: i > 0 ? "1px solid var(--border)" : "none",
-            }}
-          >
+      {/* Strip KPI dengan gradien per segmen */}
+      <div className="kpi-strip">
+        {stats.map((s) => (
+          <div key={s.label} className="kpi-cell" style={{ "--kpi-grad": s.grad } as React.CSSProperties}>
             <div className="text-sm" style={{ color: "var(--muted)" }}>{s.label}</div>
-            <div className="num mt-1" style={{ fontSize: 24, fontWeight: 600 }}>{s.value}</div>
+            <div className="num mt-1" style={{ fontSize: 26, fontWeight: 700 }}>{s.value}</div>
           </div>
         ))}
       </div>

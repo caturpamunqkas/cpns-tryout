@@ -55,11 +55,11 @@ export default function AdminUsersClient() {
       <form onSubmit={create} className="card flex flex-col gap-3 sm:flex-row sm:items-end mb-6">
         <label className="flex flex-col gap-1 text-sm flex-1">
           Nama
-          <input value={name} onChange={(e) => setName(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
+          <input value={name} onChange={(e) => setName(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
         </label>
         <label className="flex flex-col gap-1 text-sm flex-1">
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-9 rounded px-3 bg-black/20" style={{ border: "1px solid var(--border)" }} />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-9 rounded px-3" style={{ border: "1px solid var(--border)", background: "var(--surface)" }} />
         </label>
         <button type="submit" className="btn btn-primary h-9 px-4">Buat Akun</button>
       </form>
@@ -86,7 +86,7 @@ export default function AdminUsersClient() {
       </div>
 
       {activate && (
-        <div className="fixed inset-0 flex items-center justify-center p-6" style={{ background: "rgba(0,0,0,0.6)" }}>
+        <div className="fixed inset-0 flex items-center justify-center p-6" style={{ background: "rgba(15, 23, 42, 0.45)" }}>
           <div className="card w-full max-w-sm">
             <div className="text-sm font-semibold mb-1">Aktivasi paket untuk {activate.email}</div>
             <div className="flex flex-col gap-2 mt-3">

@@ -178,7 +178,9 @@ export default function Runner({ attemptId }: { attemptId: number }) {
       {/* Header timer */}
       <div className="card flex items-center justify-between" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
         <div className="flex items-center gap-3">
-          <span className="badge badge-accent">{SUBTES_LABEL[state.activeSubtes ?? ""] ?? "—"}</span>
+          <span className={`badge ${state.activeSubtes === "TWK" ? "badge-twk" : state.activeSubtes === "TIU" ? "badge-tiu" : state.activeSubtes === "TKP" ? "badge-tkp" : "badge-neutral"}`}>
+            {SUBTES_LABEL[state.activeSubtes ?? ""] ?? "—"}
+          </span>
           <span className="text-sm" style={{ color: "var(--muted)" }}>
             Terjawab {answeredCount}/{activeQuestions.length}
           </span>
@@ -218,7 +220,13 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         {/* Kartu soal */}
         <div className="card flex-1">
           <div className="text-xs mb-1" style={{ color: "var(--muted)" }}>
-            Soal {current.order} · {current.subtes}
+            Soal {current.order} ·{" "}
+            <span
+              className="font-semibold"
+              style={{ color: current.subtes === "TWK" ? "var(--twk)" : current.subtes === "TIU" ? "var(--tiu)" : "var(--tkp)" }}
+            >
+              {current.subtes}
+            </span>
           </div>
           <Markdown content={current.contentMd} images={current.images} />
           <div className="mt-5 flex flex-col gap-2">

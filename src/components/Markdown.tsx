@@ -9,7 +9,7 @@ import remarkGfm from "remark-gfm";
  */
 export default function Markdown({ content, images }: { content: string; images?: string[] }) {
   return (
-    <div className="prose-invert" style={{ lineHeight: 1.7 }}>
+    <div style={{ lineHeight: 1.7 }}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
       {images && images.length > 0 && (
         <div className="flex flex-col gap-3 mt-4">

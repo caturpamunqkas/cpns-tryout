@@ -18,26 +18,51 @@ export default async function AppHome() {
 
   return (
     <main className="flex-1 p-8">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <h1 className="text-xl font-semibold">Katalog Tryout</h1>
+      {/* Hero gradien dengan sapaan + kuota */}
+      <div className="card-hero flex items-center justify-between flex-wrap gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Katalog Tryout</h1>
+          <div className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.85)" }}>
+            Simulasi CAT SKD — TWK · TIU · TKP, timer per subtes seperti ujian resmi.
+          </div>
+        </div>
         <div className="flex items-center gap-2">
-          {up && <span className="badge badge-accent">Kuota: {up.quotaRemaining}</span>}
-          <Link href="/app/graph" className="badge badge-ok">Grafik Skor</Link>
-          <Link href="/app/analysis" className="badge badge-warn">Analisis AI</Link>
-          <Link href="/app/guides" className="badge badge-accent">Panduan</Link>
+          {up && (
+            <span className="badge" style={{ background: "rgba(255,255,255,0.2)", color: "#fff" }}>
+              Kuota: {up.quotaRemaining} tryout
+            </span>
+          )}
         </div>
       </div>
+
+      {/* Nav fitur */}
+      <div className="flex items-center gap-2 mb-6 flex-wrap">
+        <Link href="/app/graph" className="badge badge-ok">📊 Grafik Skor</Link>
+        <Link href="/app/analysis" className="badge badge-tiu">🤖 Analisis AI</Link>
+        <Link href="/app/guides" className="badge badge-accent">📄 Panduan</Link>
+      </div>
+
+      {/* Kartu tryout */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {exams.map((exam) => {
           const cfg = JSON.parse(exam.config);
           return (
-            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="card hover:border-[var(--accent)] transition-colors">
-              <div className="text-base font-semibold">{exam.title}</div>
+            <Link key={exam.id} href={`/app/attempt/new?examId=${exam.id}`} className="package-card card block transition-transform hover:-translate-y-0.5" style={{ "--pkg-grad": "var(--grad-primary)" } as React.CSSProperties}>
+              <div className="text-base font-bold mt-1">{exam.title}</div>
               <div className="text-sm mt-1" style={{ color: "var(--muted)" }}>{exam.description}</div>
-              <div className="mt-3 flex flex-wrap gap-2 text-xs" style={{ color: "var(--muted)" }}>
-                <span className="badge badge-accent">TWK {cfg.twk.count}</span>
-                <span className="badge badge-accent">TIU {cfg.tiu.count}</span>
-                <span className="badge badge-accent">TKP {cfg.tkp.count}</span>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="subtes-card subtes-twk" style={{ padding: "10px 8px" }}>
+                  <div className="text-sm font-bold num">{cfg.twk.count}</div>
+                  <div className="text-[11px]" style={{ color: "rgba(255,255,255,0.85)" }}>TWK · {cfg.twk.durationMin}m</div>
+                </div>
+                <div className="subtes-card subtes-tiu" style={{ padding: "10px 8px" }}>
+                  <div className="text-sm font-bold num">{cfg.tiu.count}</div>
+                  <div className="text-[11px]" style={{ color: "rgba(255,255,255,0.85)" }}>TIU · {cfg.tiu.durationMin}m</div>
+                </div>
+                <div className="subtes-card subtes-tkp" style={{ padding: "10px 8px" }}>
+                  <div className="text-sm font-bold num">{cfg.tkp.count}</div>
+                  <div className="text-[11px]" style={{ color: "rgba(255,255,255,0.85)" }}>TKP · {cfg.tkp.durationMin}m</div>
+                </div>
               </div>
             </Link>
           );

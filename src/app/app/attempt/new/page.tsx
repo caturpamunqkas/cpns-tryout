@@ -38,29 +38,33 @@ export default async function NewAttemptPage({
 
   return (
     <main className="flex-1 p-8 flex items-start justify-center">
-      <div className="card max-w-lg w-full">
-        <h1 className="text-lg font-semibold">{exam.title}</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{exam.description}</p>
-        <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-          <div className="card" style={{ padding: 12 }}>
-            <div className="text-lg font-semibold num">{cfg.twk.count}</div>
-            <div className="text-xs" style={{ color: "var(--muted)" }}>TWK · {cfg.twk.durationMin}m</div>
-          </div>
-          <div className="card" style={{ padding: 12 }}>
-            <div className="text-lg font-semibold num">{cfg.tiu.count}</div>
-            <div className="text-xs" style={{ color: "var(--muted)" }}>TIU · {cfg.tiu.durationMin}m</div>
-          </div>
-          <div className="card" style={{ padding: 12 }}>
-            <div className="text-lg font-semibold num">{cfg.tkp.count}</div>
-            <div className="text-xs" style={{ color: "var(--muted)" }}>TKP · {cfg.tkp.durationMin}m</div>
-          </div>
+      <div className="card max-w-lg w-full overflow-hidden" style={{ padding: 0 }}>
+        <div className="card-hero" style={{ borderRadius: 0 }}>
+          <h1 className="text-xl font-bold">{exam.title}</h1>
+          <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.85)" }}>{exam.description}</p>
         </div>
-        <div className="mt-4 text-sm" style={{ color: "var(--muted)" }}>
-          Soal ditarik acak. Timer per subtes berjalan berurutan; setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.
+        <div className="p-5">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="subtes-card subtes-twk">
+              <div className="text-lg font-bold num">{cfg.twk.count}</div>
+              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TWK · {cfg.twk.durationMin}m</div>
+            </div>
+            <div className="subtes-card subtes-tiu">
+              <div className="text-lg font-bold num">{cfg.tiu.count}</div>
+              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TIU · {cfg.tiu.durationMin}m</div>
+            </div>
+            <div className="subtes-card subtes-tkp">
+              <div className="text-lg font-bold num">{cfg.tkp.count}</div>
+              <div className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>TKP · {cfg.tkp.durationMin}m</div>
+            </div>
+          </div>
+          <div className="mt-4 text-sm" style={{ color: "var(--muted)" }}>
+            Soal ditarik acak. Timer per subtes berjalan berurutan; setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.
+          </div>
+          <form action={begin} className="mt-5">
+            <button type="submit" className="btn btn-primary h-11 w-full text-base">Mulai Tryout</button>
+          </form>
         </div>
-        <form action={begin} className="mt-5">
-          <button type="submit" className="btn btn-primary h-10 w-full">Mulai Tryout</button>
-        </form>
       </div>
     </main>
   );

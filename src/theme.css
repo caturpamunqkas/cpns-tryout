@@ -1,37 +1,49 @@
-/* CPNS Tryout — tema dashboard gelap (app-screen rules: warna pada data, bukan chrome) */
+/* CPNS Tryout — tema vibrant LIGHT (AyoCPNS-inspired): gradien, kartu berwarna, energik di atas dasar terang */
 :root {
-  /* ground & surfaces (brand slate, dipertahankan) */
-  --bg: #0b1120;
-  --surface: #111a2e;
-  --surface-raised: #182238;
-  --active: #1c2942;
+  /* ground & surfaces */
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-raised: #eef2f9;
+  --active: #e3ebf6;
 
-  /* ink bertingkat (lantai 4.5:1 pada surface) */
-  --text: #e6edf7;
-  --muted: #94a3b8;
-  --faint: #7c8aa0;
+  /* ink */
+  --text: #17223b;
+  --muted: #5a6b85;
+  --faint: #8595ad;
 
-  /* aksen = DATA + satu kontrol seleksi saja, bukan chrome */
+  /* brand anchor */
   --accent: #118eea;
-  --accent-tint: rgba(17, 142, 234, 0.15);
+  --accent-tint: rgba(17, 142, 234, 0.1);
+
+  /* gradien signature */
+  --grad-primary: linear-gradient(135deg, #118eea 0%, #6366f1 100%);
+  --grad-hero: linear-gradient(135deg, #0f4c9e 0%, #118eea 45%, #8b5cf6 100%);
+  --grad-success: linear-gradient(135deg, #16a34a 0%, #4ade80 100%);
+  --grad-warm: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+  --grad-danger: linear-gradient(135deg, #dc2626 0%, #f43f5e 100%);
+  --grad-violet: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+
+  /* warna subtes — identitas per subtes */
+  --twk: #118eea;
+  --twk-grad: linear-gradient(135deg, #118eea 0%, #38bdf8 100%);
+  --tiu: #8b5cf6;
+  --tiu-grad: linear-gradient(135deg, #7c3aed 0%, #c084fc 100%);
+  --tkp: #22c55e;
+  --tkp-grad: linear-gradient(135deg, #16a34a 0%, #4ade80 100%);
 
   /* garis & kontrol */
-  --border: #1e2c48;
-  --control: #33415e;
-  --grid: #22304d;
+  --border: #dbe3ef;
+  --control: #c3cede;
+  --grid: #e5ebf4;
 
   /* status */
-  --ok: #3fc07a;      --ok-tint: rgba(63, 192, 122, 0.14);
-  --warn: #f0a020;    --warn-tint: rgba(240, 160, 32, 0.14);
-  --danger: #e5566f;  --danger-tint: rgba(229, 86, 111, 0.14);
+  --ok: #16a34a;      --ok-tint: rgba(22, 163, 74, 0.1);
+  --warn: #d97706;    --warn-tint: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;  --danger-tint: rgba(220, 38, 38, 0.1);
 
-  /* primary = inverted (putih, label gelap); bukan aksen */
-  --primary: #e6edf7;
-  --primary-ink: #0b1120;
-
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-chip: 999px;
   --gap: 16px;
   --card-pad: 20px;
   --font: "Inter", system-ui, -apple-system, sans-serif;
@@ -43,15 +55,26 @@ body {
   font-family: var(--font);
 }
 
-/* Panel datar: 1px border, tanpa shadow */
+/* Panel: putih dengan shadow lembut */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   padding: var(--card-pad);
+  box-shadow: 0 1px 3px rgba(23, 34, 59, 0.06);
 }
 
-/* KPI / angka: type, bukan tile berbingkai */
+/* Kartu gradien (hero header dalam card) */
+.card-hero {
+  background: var(--grad-hero);
+  border: none;
+  border-radius: var(--radius-card);
+  padding: 28px;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(17, 100, 234, 0.25);
+}
+
+/* KPI / angka */
 .num { font-variant-numeric: tabular-nums; }
 td.num, th.num { text-align: right; }
 
@@ -62,47 +85,113 @@ td.num, th.num { text-align: right; }
   justify-content: center;
   border-radius: var(--radius-control);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: filter 0.15s ease;
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
 .btn-primary {
-  background: var(--primary);
-  color: var(--primary-ink);
-  border: 1px solid var(--primary);
+  background: var(--grad-primary);
+  color: #fff;
+  border: none;
+  box-shadow: 0 4px 14px rgba(17, 142, 234, 0.35);
 }
-.btn-primary:hover:not(:disabled) { filter: brightness(0.92); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 
 .btn-secondary {
-  background: transparent;
+  background: var(--surface);
   color: var(--text);
   border: 1px solid var(--control);
 }
-.btn-secondary:hover:not(:disabled) { border-color: var(--muted); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
 .btn-danger {
-  background: var(--danger);
-  color: #0b1120;
-  border: 1px solid var(--danger);
+  background: var(--grad-danger);
+  color: #fff;
+  border: none;
 }
 
-/* Badge status: hue di atas tint gelap (pola dark) */
+/* Badge status: pill penuh, tint berwarna */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 12px;
   border-radius: var(--radius-chip);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   flex: none;
 }
 .badge-ok { background: var(--ok-tint); color: var(--ok); }
 .badge-warn { background: var(--warn-tint); color: var(--warn); }
 .badge-danger { background: var(--danger-tint); color: var(--danger); }
-.badge-accent { background: var(--accent-tint); color: var(--accent); }
+.badge-accent { background: rgba(17, 142, 234, 0.12); color: #0d7ad1; }
 .badge-neutral { background: var(--surface-raised); color: var(--muted); }
+.badge-twk { background: rgba(17, 142, 234, 0.12); color: #0d7ad1; }
+.badge-tiu { background: rgba(139, 92, 246, 0.14); color: #7c3aed; }
+.badge-tkp { background: rgba(34, 197, 94, 0.14); color: #16a34a; }
+
+/* Strip KPI gradien per segmen */
+.kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(23, 34, 59, 0.06);
+}
+.kpi-cell {
+  flex: 1;
+  min-width: 150px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  position: relative;
+}
+.kpi-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--kpi-grad, var(--grad-primary));
+}
+.kpi-cell:first-child { border-left: none; }
+
+/* Chip subtes besar (kartu TWK/TIU/TKP) */
+.subtes-card {
+  border-radius: var(--radius-card);
+  padding: 16px;
+  color: #fff;
+  text-align: center;
+  border: none;
+}
+.subtes-twk { background: var(--twk-grad); box-shadow: 0 6px 18px rgba(17, 142, 234, 0.3); }
+.subtes-tiu { background: var(--tiu-grad); box-shadow: 0 6px 18px rgba(124, 58, 237, 0.3); }
+.subtes-tkp { background: var(--tkp-grad); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); }
+
+/* Paket: kartu dengan top-bar gradien */
+.package-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.package-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--pkg-grad, var(--grad-primary));
+}
+
+/* Input */
+input, textarea, select {
+  background: var(--surface);
+  color: var(--text);
+}
+input::placeholder, textarea::placeholder { color: var(--faint); }
