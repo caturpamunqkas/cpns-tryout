@@ -4,33 +4,121 @@ npm notice run 'next' dev -H 192.168.100.70 -p 3001
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 298ms
-✓ Running next.config.ts took 29ms
+✓ Ready in 285ms
+✓ Running next.config.ts took 30ms
 - Cache Components enabled
 - Partial Prefetching enabled
 
-⚠ Slow filesystem detected. The benchmark took 605ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+⚠ Slow filesystem detected. The benchmark took 1403ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
 See more: https://nextjs.org/docs/app/guides/local-development
-○ Compiling /admin/questions ...
- GET /admin/questions 200 in 345ms (next.js: 96ms, application-code: 249ms)
- GET /api/admin/questions?page=1 200 in 65ms (next.js: 36ms, application-code: 29ms)
- GET /api/admin/questions?page=1 200 in 13ms (next.js: 1.2ms, application-code: 12ms)
- GET /login 200 in 43ms (next.js: 4ms, application-code: 39ms)
- GET /login 200 in 84ms (next.js: 1.0ms, application-code: 83ms)
- POST /api/auth/login 200 in 68ms (next.js: 15ms, application-code: 53ms)
- GET /admin 200 in 50ms (next.js: 6ms, application-code: 44ms)
- GET /admin/users 200 in 54ms (next.js: 4ms, application-code: 50ms)
- GET /api/admin/users?page=1 200 in 36ms (next.js: 16ms, application-code: 19ms)
- GET /api/admin/users?page=1 200 in 28ms (next.js: 4ms, application-code: 24ms)
- GET /admin/exams 200 in 54ms (next.js: 4ms, application-code: 50ms)
- GET /api/admin/exams?page=1 200 in 23ms (next.js: 16ms, application-code: 7ms)
- GET /api/admin/exams?page=1 200 in 21ms (next.js: 0.6ms, application-code: 21ms)
- GET /admin/questions 200 in 42ms (next.js: 0.8ms, application-code: 41ms)
- GET /api/admin/questions?page=1 200 in 11ms (next.js: 1.0ms, application-code: 10ms)
- GET /api/admin/questions?page=1 200 in 6ms (next.js: 0.7ms, application-code: 5ms)
- GET /admin/guides 200 in 46ms (next.js: 3ms, application-code: 43ms)
- GET /api/admin/guides?page=1 200 in 24ms (next.js: 16ms, application-code: 8ms)
- GET /api/admin/guides?page=1 200 in 6ms (next.js: 1.2ms, application-code: 5ms)
- GET /admin/questions 200 in 42ms (next.js: 0.8ms, application-code: 41ms)
- GET /api/admin/questions?page=1 200 in 7ms (next.js: 0.9ms, application-code: 6ms)
- GET /api/admin/questions?page=1 200 in 24ms (next.js: 0.7ms, application-code: 23ms)
+○ Compiling /app ...
+ GET /admin/exams 200 in 264ms (next.js: 8ms, application-code: 256ms)
+ GET /app?error=Bank%20soal%20TWK%20kurang%3A%20ada%2015%2C%20butuh%2030 200 in 434ms (next.js: 102ms, application-code: 332ms)
+ GET /api/admin/exams?page=1 200 in 71ms (next.js: 45ms, application-code: 25ms)
+ GET /api/admin/exams?page=1 200 in 6ms (next.js: 0.9ms, application-code: 5ms)
+✓ Finished filesystem cache database compaction in 10.5s
+ GET / 200 in 152ms (next.js: 7ms, application-code: 145ms)
+ GET / 200 in 117ms (next.js: 1.1ms, application-code: 115ms)
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <HotReload globalError={[...]} webSocket={WebSocket} staticIndicatorState={{pathname:null, ...}}>
+      <AppDevOverlayErrorBoundary globalError={[...]}>
+        <ReplaySsrOnlyErrors>
+        <DevRootHTTPAccessFallbackBoundary>
+          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
+            <HTTPAccessFallbackErrorBoundary pathname="/app" notFound={<NotAllowedRootHTTPFallbackError>} ...>
+              <RedirectBoundary>
+                <RedirectErrorBoundary router={{...}}>
+                  <Head>
+                  <__next_root_layout_boundary__>
+                    <SegmentViewNode type="layout" pagePath="layout.tsx">
+                      <SegmentTrieNode>
+                      <link>
+                      <script>
+                      <RootLayout>
+                        <html lang="id" className="plus_jakar...">
+                          <body
+                            className="min-h-full flex flex-col"
+-                           cz-shortcut-listen="true"
+                          >
+                  ...
+ 
+ GET / 200 in 122ms (next.js: 1.0ms, application-code: 121ms)
+✓ Compiled in 407ms
+ GET / 200 in 135ms (next.js: 2ms, application-code: 133ms)
+ GET / 200 in 49ms (next.js: 2ms, application-code: 46ms)
+ GET /app?error=Bank+soal+TWK+kurang%3A+ada+15%2C+butuh+30 200 in 66ms (next.js: 1.3ms, application-code: 64ms)
+ GET / 200 in 155ms (next.js: 0.8ms, application-code: 154ms)
+✓ Compiled in 16ms
+⨯ ReferenceError: cn is not defined
+    at eval (src/app/page.tsx:198:47)
+    at Array.map (<anonymous>)
+    at Home (src/app/page.tsx:194:23)
+  196 |               const feats = PACKAGE_FEATURES[p.code] ?? [];
+  197 |               return (
+> 198 |                 <Card key={p.code} className={cn("h-full", isPro && "ring-2 ring-primary ring-offset-2")}>
+      |                                               ^
+  199 |                   <CardContent className="flex flex-1 flex-col gap-4">
+  200 |                     <div className="flex items-center justify-between">
+  201 |                       <div className="text-base font-bold">{p.name}</div> {
+  digest: '1659729042'
+}
+ GET / 200 in 186ms (next.js: 2ms, application-code: 184ms)
+⨯ ReferenceError: cn is not defined
+    at eval (src/app/page.tsx:198:47)
+    at Array.map (<anonymous>)
+    at Home (src/app/page.tsx:194:23)
+  196 |               const feats = PACKAGE_FEATURES[p.code] ?? [];
+  197 |               return (
+> 198 |                 <Card key={p.code} className={cn("h-full", isPro && "ring-2 ring-primary ring-offset-2")}>
+      |                                               ^
+  199 |                   <CardContent className="flex flex-1 flex-col gap-4">
+  200 |                     <div className="flex items-center justify-between">
+  201 |                       <div className="text-base font-bold">{p.name}</div> {
+  digest: '1659729042'
+}
+ GET / 200 in 20ms (next.js: 0.9ms, application-code: 19ms)
+[browser] Uncaught ReferenceError: cn is not defined
+    at eval (src/app/page.tsx:198:47)
+    at Array.map (<anonymous>:1:18)
+    at Home (src/app/page.tsx:194:23)
+  196 |               const feats = PACKAGE_FEATURES[p.code] ?? [];
+  197 |               return (
+> 198 |                 <Card key={p.code} className={cn("h-full", isPro && "ring-2 ring-primary ring-offset-2")}>
+      |                                               ^
+  199 |                   <CardContent className="flex flex-1 flex-col gap-4">
+  200 |                     <div className="flex items-center justify-between">
+  201 |                       <div className="text-base font-bold">{p.name}</div>
+[browser] Uncaught ReferenceError: cn is not defined
+    at eval (src/app/page.tsx:198:47)
+    at Array.map (<anonymous>:1:18)
+    at Home (src/app/page.tsx:194:23)
+  196 |               const feats = PACKAGE_FEATURES[p.code] ?? [];
+  197 |               return (
+> 198 |                 <Card key={p.code} className={cn("h-full", isPro && "ring-2 ring-primary ring-offset-2")}>
+      |                                               ^
+  199 |                   <CardContent className="flex flex-1 flex-col gap-4">
+  200 |                     <div className="flex items-center justify-between">
+  201 |                       <div className="text-base font-bold">{p.name}</div>
+ GET /app?error=Bank+soal+TWK+kurang%3A+ada+15%2C+butuh+30 200 in 136ms (next.js: 5ms, application-code: 131ms)
+✓ Compiled in 642ms
+ GET / 200 in 170ms (next.js: 9ms, application-code: 161ms)
+ GET / 200 in 178ms (next.js: 1.0ms, application-code: 177ms)
+ GET /app?error=Bank+soal+TWK+kurang%3A+ada+15%2C+butuh+30 200 in 71ms (next.js: 1.5ms, application-code: 69ms)
+ GET / 200 in 100ms (next.js: 0.7ms, application-code: 99ms)
+ GET / 200 in 105ms (next.js: 0.8ms, application-code: 104ms)
+✓ Compiled in 21ms
+ GET / 200 in 44ms (next.js: 3ms, application-code: 41ms)
+ GET /app?error=Bank+soal+TWK+kurang%3A+ada+15%2C+butuh+30 200 in 34ms (next.js: 0.9ms, application-code: 33ms)
+ GET / 200 in 61ms (next.js: 0.9ms, application-code: 60ms)
