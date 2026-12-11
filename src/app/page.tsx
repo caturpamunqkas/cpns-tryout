@@ -1,24 +1,10 @@
 import Link from "next/link";
-import {
-  ClipboardList,
-  Timer,
-  BarChart3,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  FileText,
-  LineChart,
-  Brain,
-  Target,
-  ShieldCheck,
-  ListChecks,
-} from "lucide-react";
 import { prisma } from "@/lib/db";
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { PACKAGE_FEATURES } from "@/lib/config";
+import Reveal from "@/components/landing/Reveal";
+import HeroQuestion from "@/components/landing/HeroQuestion";
+import HowItWorks from "@/components/landing/HowItWorks";
 
 const FEATURE_LABEL: Record<string, string> = {
   answer_key: "Kunci jawaban",
@@ -27,226 +13,434 @@ const FEATURE_LABEL: Record<string, string> = {
   ai_analysis: "Analisis AI",
 };
 
-const SUBTES_IDENT = [
-  { code: "TWK", nama: "Tes Wawasan Kebangsaan", passing: 65, color: "bg-twk text-primary-foreground", dot: "bg-twk", soals: "30 soal · 30 menit" },
-  { code: "TIU", nama: "Tes Intelegensi Umum", passing: 80, color: "bg-tiu text-primary-foreground", dot: "bg-tiu", soals: "35 soal · 40 menit" },
-  { code: "TKP", nama: "Tes Karakteristik Pribadi", passing: 166, color: "bg-tkp text-primary-foreground", dot: "bg-tkp", soals: "45 soal · 40 menit" },
-] as const;
+const PACKAGE_NAME: Record<string, string> = { lite: "Lite", basic: "Basic", pro: "Pro" };
 
 export const instant = false;
 
 export default async function Home() {
   const packages = await prisma.package.findMany({ orderBy: { quota: "asc" } });
 
+  const heroQ = await prisma.question.findFirst({
+    where: { active: true, subtes: "TWK" },
+    orderBy: { id: "asc" },
+  });
+
+  const soalCount = await prisma.question.count({ where: { active: true } });
+
+  const heroQuestion = heroQ
+    ? {
+        id: heroQ.id,
+        subtes: heroQ.subtes,
+        category: heroQ.category,
+        contentMd: heroQ.contentMd,
+        options: JSON.parse(heroQ.options) as { key: string; text: string }[],
+        answerKey: heroQ.answerKey,
+      }
+    : null;
+
+  const featureRows = PACKAGE_FEATURES.pro;
+
   return (
-    <div className="flex flex-col min-h-full">
+    <div className="flex min-h-full flex-col bg-background text-foreground">
       {/* ── Nav ─────────────────────────────────────── */}
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+      <header className="sticky top-0 z-20 bg-background">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <ClipboardList className="size-4" aria-hidden />
+            <span className="flex size-7 items-center justify-center rounded bg-primary text-white">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                <path d="M4 6h1M4 12h1M4 18h1" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+              </svg>
             </span>
-            <span className="text-sm font-bold tracking-tight">CPNS Tryout</span>
+            <span className="text-[16px] font-bold tracking-tight">CPNS Tryout</span>
           </div>
-          <nav className="flex items-center gap-2">
-            <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <nav className="flex items-center gap-1">
+            <Link href="#cara" className="hidden px-3 py-2 text-[16px] text-foreground transition-colors hover:text-primary sm:block">
+              Cara kerja
+            </Link>
+            <Link href="#paket" className="hidden px-3 py-2 text-[16px] text-foreground transition-colors hover:text-primary sm:block">
+              Paket
+            </Link>
+            <Link href="/login" className="px-3 py-2 text-[16px] text-foreground transition-colors hover:text-primary">
               Masuk
             </Link>
-            <Link href="/login" className={buttonVariants({ size: "sm" })}>
-              Mulai Sekarang
+            <Link href="/login" className={buttonVariants({ size: "sm", className: "ml-1 h-8" })}>
+              Mulai
             </Link>
           </nav>
         </div>
       </header>
 
-      {/* ── Hero ────────────────────────────────────── */}
-      <section className="mx-auto w-full max-w-6xl px-4 pt-16 pb-12 sm:pt-20">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl flex flex-col gap-5">
-            <Badge className="w-fit bg-primary/10 text-primary ring-0">
-              Simulasi CAT SKD · TWK · TIU · TKP
-            </Badge>
-            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
-              Persiapkan SKD-mu dengan tryout yang{" "}
-              <span className="text-primary">mirip aslinya</span>.
-            </h1>
-            <p className="text-base text-muted-foreground sm:text-lg">
-              Latihan CAT dengan timer per subtes, passing grade resmi KepmenPANRB, dan review
-              kunci + pembahasan. Ukur perkembanganmu dari grafik skor.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/login" className={buttonVariants({ size: "lg", className: "h-11" })}>
-                Mulai Tryout <ArrowRight className="size-4" aria-hidden />
-              </Link>
-              <a href="#paket" className={buttonVariants({ variant: "outline", size: "lg", className: "h-11" })}>
-                Lihat Paket
-              </a>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="size-4 text-ok" aria-hidden /> Passing grade resmi
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Timer className="size-4 text-ok" aria-hidden /> Timer per subtes
-              </span>
-              <span className="flex items-center gap-1.5">
-                <BarChart3 className="size-4 text-ok" aria-hidden /> Grafik skor
-              </span>
-            </div>
-          </div>
+      {/* ── Hero: sentence split by a frame ─────────── */}
+      <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-6 pt-8 pb-12 lg:pt-12">
+        <Reveal className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+          <h1 className="text-[clamp(32px,5vw,64px)] font-bold leading-[1.05] tracking-[-0.02em]">
+            Coba satu soal,
+            <br />
+            <span className="text-primary">rasakan CAT-nya.</span>
+          </h1>
+          <p className="max-w-[34ch] text-[20px] leading-relaxed text-foreground">
+            Simulasi CAT SKD CPNS: TWK, TIU, TKP. Timer per subtes, passing grade resmi KepmenPANRB,
+            dan review kunci + pembahasan.
+          </p>
+        </Reveal>
 
-          {/* Panel simulasi */}
-          <Card className="w-full max-w-md">
-            <CardContent className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">Tryout SKD Simulasi 1</span>
-                <Badge variant="secondary" className="num ring-0">110 soal</Badge>
-              </div>
-              {SUBTES_IDENT.map((s) => (
-                <div key={s.code} className="flex items-center gap-3">
-                  <span className={`flex w-12 shrink-0 items-center justify-center rounded-md py-1.5 text-xs font-bold ${s.color}`}>
-                    {s.code}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium">{s.nama}</div>
-                    <div className="text-xs num text-muted-foreground">{s.soals}</div>
-                  </div>
-                  <span className="num text-sm font-semibold">{s.passing}</span>
-                </div>
-              ))}
-              <div className="border-t pt-3 text-xs text-muted-foreground">
-                <div>Passing grade per subtes: <span className="num whitespace-nowrap">65 / 80 / 166</span></div>
-                <div className="mt-0.5">Bobot: <span className="num whitespace-nowrap">0,3 / 0,4 / 0,3</span></div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <Reveal delay={90}>
+          {heroQuestion ? (
+            <HeroQuestion {...heroQuestion} />
+          ) : (
+            <div className="rounded-xl bg-card p-8 text-[16px] text-foreground">
+              Belum ada soal TWK. Import soal lewat admin.
+            </div>
+          )}
+        </Reveal>
       </section>
 
-      {/* ── Cara kerja ──────────────────────────────── */}
-      <section className="border-y bg-secondary/40">
-        <div className="mx-auto max-w-6xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Cara kerja</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Tiga langkah menuju skor SKD terbaikmu.</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+      {/* ── stats: bars standing on the edge ────────── */}
+      <section className="bg-secondary/40">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-16">
+          <Reveal>
+            <h2 className="text-[clamp(40px,5vw,64px)] font-bold leading-none tracking-[-0.03em] num">
+              {soalCount}
+            </h2>
+            <p className="mt-2 text-[20px] font-medium text-foreground">soal aktif siap dikerjakan.</p>
+          </Reveal>
+
+          <Reveal delay={80} className="flex items-end gap-2 sm:gap-3">
             {[
-              { icon: ListChecks, t: "Pilih paket & tryout", d: "Aktivasi paket Lite, Basic, atau Pro sesuai kebutuhan latihanmu." },
-              { icon: Timer, t: "Kerjakan seperti CAT asli", d: "Soal per subtes dengan timer, bisa tandai ragu dan lompat soal." },
-              { icon: BarChart3, t: "Review hasil & pembahasan", d: "Lihat kunci, pembahasan, dan grafik perkembangan skor per subtes." },
-            ].map((s, i) => {
-              const Icon = s.icon;
+              { label: "TWK", value: 65, max: 80, color: "bg-twk" },
+              { label: "TIU", value: 80, max: 100, color: "bg-tiu" },
+              { label: "TKP", value: 166, max: 225, color: "bg-tkp" },
+            ].map((b) => {
+              const h = Math.round((b.value / b.max) * 100);
               return (
-                <Card key={s.t}>
-                  <CardContent className="flex flex-col gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                        <Icon className="size-4" aria-hidden />
-                      </span>
-                      <span className="num text-xs font-semibold text-muted-foreground">0{i + 1}</span>
-                    </div>
-                    <div className="text-sm font-semibold">{s.t}</div>
-                    <div className="text-sm text-muted-foreground">{s.d}</div>
-                  </CardContent>
-                </Card>
+                <div key={b.label} className="flex flex-1 flex-col items-center gap-2">
+                  <span className="num text-[16px] font-semibold text-foreground">{b.value}</span>
+                  <div className="flex h-[200px] w-full items-end sm:h-[260px]">
+                    <div className={`w-full rounded-t ${b.color}`} style={{ height: `${h}%` }} />
+                  </div>
+                  <span className="text-[16px] font-medium text-foreground">{b.label}</span>
+                </div>
               );
             })}
-          </div>
+          </Reveal>
+          <p className="max-w-[46ch] text-[16px] leading-relaxed text-foreground">
+            Passing grade resmi (KepmenPANRB): TWK 65, TIU 80, TKP 166. Grafik skormu menampilkan
+            garis passing ini di setiap bar skor, jadi kamu langsung tahu posisimu.
+          </p>
         </div>
       </section>
 
-      {/* ── Fitur ───────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <h2 className="text-2xl font-bold tracking-tight">Fitur utama</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Semua yang kamu butuhkan untuk mengukur kesiapan SKD.</p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* ── dunia CPNS: foto asli ───────────────────── */}
+      <section className="bg-foreground/95">
+        <div className="mx-auto max-w-[1200px] px-6 py-16">
+          <Reveal className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <figure className="flex flex-col gap-3">
+              <img
+                src="/assets/monumen-nasional-jakarta-indonesia.jpg"
+                width={1920}
+                height={1086}
+                alt="Monumen Nasional di Jakarta, tugu kebanggaan nasional"
+                loading="lazy"
+                decoding="async"
+                className="photo-drift h-auto w-full rounded-lg"
+              />
+              <figcaption className="text-[13px] leading-relaxed text-white/80">
+                Monumen Nasional, Jakarta. Simbol perjuangan dan persatuan.
+              </figcaption>
+            </figure>
+            <figure className="flex flex-col gap-3">
+              <img
+                src="/assets/relief-of-indonesian-history-monas.jpg"
+                width={1920}
+                height={1440}
+                alt="Relief sejarah Indonesia di Monas, menggambarkan tokoh Gajah Mada"
+                loading="lazy"
+                decoding="async"
+                className="h-auto w-full rounded-lg"
+              />
+              <figcaption className="text-[13px] leading-relaxed text-white/80">
+                Relief Sejarah Indonesia, Monumen Nasional. Materi TWK yang kamu latih di sini.
+              </figcaption>
+            </figure>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── bendera: full-width band ────────────────── */}
+      <section className="relative overflow-clip">
+        <img
+          src="/assets/merah-putih-di-puncak-tertinggi-jawa.jpg"
+          width={1920}
+          height={1280}
+          alt="Bendera merah putih berkibar di puncak gunung saat matahari terbit"
+          loading="lazy"
+          decoding="async"
+          className="photo-drift h-[360px] w-full object-cover sm:h-[440px]"
+        />
+        <div className="absolute inset-0 bg-foreground/50" />
+        <div className="absolute inset-0 mx-auto flex max-w-[1200px] items-end px-6 pb-8">
+          <Reveal className="max-w-[30ch]">
+            <p className="text-[20px] font-semibold leading-snug text-white">
+              Materi kebangsaan, disiapkan dengan serius — sampai ke puncak.
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── lambang garuda ──────────────────────────── */}
+      <section className="bg-background">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-6 px-6 py-16 md:flex-row md:items-center md:justify-between">
+          <Reveal className="max-w-[44ch]">
+            <h2 className="text-[24px] font-bold tracking-tight">Lima sila, satu bangsa</h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-foreground">
+              Soal TWK menguji Pancasila, UUD 1945, Bhinneka Tunggal Ika, dan NKRI. Persis materi
+              yang keluar di CAT resmi.
+            </p>
+          </Reveal>
+          <Reveal delay={80}>
+            <img
+              src="/assets/lambang-garuda-pancasila-indonesia-dengan-latar-lingkaran.png"
+              width={420}
+              height={420}
+              alt="Lambang Garuda Pancasila, lambang negara Republik Indonesia"
+              loading="lazy"
+              decoding="async"
+              className="h-auto w-44 rounded-lg sm:w-56"
+            />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── features: small proof beside text ───────── */}
+      <section id="fitur" className="mx-auto w-full max-w-[1200px] px-6 py-16">
+        <Reveal>
+          <h2 className="text-[24px] font-bold tracking-tight">Semua yang mengukur kesiapanmu</h2>
+        </Reveal>
+
+        <div className="mt-10 flex flex-col gap-14">
           {[
-            { icon: Timer, t: "CAT & timer per subtes", d: "Format CAT dengan timer terpisah tiap subtes dan urutan TWK → TIU → TKP." },
-            { icon: Target, t: "Passing grade resmi", d: "Batas lulus TWK 65, TIU 80, TKP 166 sesuai KepmenPANRB, tampil di grafik." },
-            { icon: CheckCircle2, t: "Kunci & pembahasan", d: "Review jawabanmu, kunci yang benar, dan pembahasan tertulis tiap soal." },
-            { icon: LineChart, t: "Grafik skor & akurasi", d: "Perkembangan skor antar-tryout dan akurasi per kategori materi." },
-            { icon: Brain, t: "Analisis AI", d: "Rangkuman kelemahanmu per subtes dan saran fokus belajar (paket Pro)." },
-            { icon: FileText, t: "Panduan & kisi-kisi", d: "Dokumen panduan dan kisi-kisi resmi yang bisa diunduh." },
-          ].map((f) => {
-            const Icon = f.icon;
+            {
+              t: "CAT dengan timer per subtes",
+              d: "Urutan TWK → TIU → TKP, masing-masing dengan batas waktunya sendiri, persis format CAT BKN.",
+              frag: (
+                <div className="flex flex-col gap-2">
+                  {[
+                    { s: "TWK", c: "bg-twk", min: "30 menit", n: 30 },
+                    { s: "TIU", c: "bg-tiu", min: "40 menit", n: 35 },
+                    { s: "TKP", c: "bg-tkp", min: "40 menit", n: 45 },
+                  ].map((x) => (
+                    <div key={x.s} className="flex items-center gap-3 rounded-lg bg-secondary px-3 py-2.5">
+                      <span className={`rounded px-1.5 py-0.5 text-[13px] font-bold text-white ${x.c}`}>{x.s}</span>
+                      <span className="num text-[16px] text-foreground">{x.n} soal · {x.min}</span>
+                    </div>
+                  ))}
+                </div>
+              ),
+            },
+            {
+              t: "Kunci jawaban & pembahasan",
+              d: "Setiap soal bisa direview: pilihanmu, kunci yang benar, dan pembahasan tertulis per kategori.",
+              frag: (
+                <div className="flex flex-col gap-1.5">
+                  {[
+                    { k: "B", state: "kunci" },
+                    { k: "A", state: "jawabanmu" },
+                    { k: "C", state: "netral" },
+                  ].map((o) => (
+                    <div
+                      key={o.k}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 ${
+                        o.state === "kunci"
+                          ? "bg-ok-soft/60"
+                          : o.state === "jawabanmu"
+                            ? "bg-danger-soft/50"
+                            : "bg-secondary opacity-60"
+                      }`}
+                    >
+                      <span
+                        className={`flex size-6 items-center justify-center rounded-md text-[13px] font-bold text-white ${
+                          o.state === "kunci" ? "bg-ok" : o.state === "jawabanmu" ? "bg-danger" : "bg-secondary text-muted-foreground"
+                        }`}
+                      >
+                        {o.k}
+                      </span>
+                      <span className="flex-1 text-[16px] text-foreground">Pilihan jawaban</span>
+                      {o.state === "kunci" && <span className="text-[13px] font-semibold text-ok">Kunci</span>}
+                      {o.state === "jawabanmu" && <span className="text-[13px] font-semibold text-danger">Jawabanmu</span>}
+                    </div>
+                  ))}
+                </div>
+              ),
+            },
+            {
+              t: "Grafik perkembangan & akurasi",
+              d: "Skor antar-tryout dan akurasi per kategori materi. Lihat tren belajarmu, bukan cuma satu angka.",
+              frag: (
+                <div className="flex h-24 w-full items-end gap-1.5">
+                  {[
+                    { v: 42, c: "bg-twk", last: false },
+                    { v: 58, c: "bg-twk", last: false },
+                    { v: 51, c: "bg-tiu", last: false },
+                    { v: 70, c: "bg-tiu", last: false },
+                    { v: 66, c: "bg-tkp", last: false },
+                    { v: 82, c: "bg-tkp", last: true },
+                  ].map((x, i) => (
+                    <div key={i} className={`flex-1 rounded-t ${x.c}`} style={{ height: `${x.v}px` }} />
+                  ))}
+                </div>
+              ),
+            },
+          ].map((f, i) => (
+            <Reveal key={f.t} delay={i * 60} className="flex flex-col gap-6 md:flex-row md:items-start">
+              <div className="flex flex-1 flex-col gap-2 md:pt-1">
+                <h3 className="text-[20px] font-semibold leading-snug">{f.t}</h3>
+                <p className="max-w-[40ch] text-[16px] leading-relaxed text-foreground">{f.d}</p>
+              </div>
+              <div data-ui className="flex w-full items-center justify-center rounded-xl bg-card p-5 md:w-[360px]">
+                {f.frag}
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── how-it-works: drag through the stages ───── */}
+      <HowItWorks />
+
+      {/* ── pricing: plans as a large table ─────────── */}
+      <section id="paket" className="mx-auto w-full max-w-[1200px] px-6 py-16">
+        <Reveal>
+          <h2 className="text-[24px] font-bold tracking-tight">Pilih paket</h2>
+        </Reveal>
+
+        <div className="mt-8 hidden overflow-x-auto md:block">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                <th className="w-[40%] py-4 pr-4 align-bottom text-[20px] font-semibold text-foreground">
+                  Yang kamu dapat
+                </th>
+                {packages.map((p) => (
+                  <th key={p.code} className={`px-4 py-4 align-bottom ${p.code === "pro" ? "bg-primary/8" : ""}`}>
+                    <div className="text-[24px] font-bold">{PACKAGE_NAME[p.code] ?? p.name}</div>
+                    <div className="mt-1 text-[24px] font-normal num">{p.quota}</div>
+                    <div className="text-[16px] text-foreground">attempt</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {featureRows.map((f, ri) => (
+                <tr key={f} className={ri % 2 === 1 ? "bg-secondary/50" : ""}>
+                  <td className="py-4 pr-4 text-[16px] text-foreground">{FEATURE_LABEL[f]}</td>
+                  {packages.map((p) => {
+                    const has = (PACKAGE_FEATURES[p.code] ?? []).includes(f);
+                    return (
+                      <td key={p.code} className={`px-4 py-4 text-[16px] ${p.code === "pro" ? "bg-primary/8" : ""} ${has ? "text-foreground" : "text-muted-foreground"}`}>
+                        {has ? "Termasuk" : "Tidak termasuk"}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+              <tr>
+                <td className="py-4" />
+                {packages.map((p) => (
+                  <td key={p.code} className={`px-4 py-4 ${p.code === "pro" ? "bg-primary/8" : ""}`}>
+                    <Link
+                      href="/login"
+                      className={buttonVariants({ variant: p.code === "pro" ? "default" : "outline", className: "w-full" })}
+                    >
+                      Pilih {PACKAGE_NAME[p.code] ?? p.name}
+                    </Link>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* mobile: plans stack */}
+        <div className="mt-8 flex flex-col gap-4 md:hidden">
+          {packages.map((p) => {
+            const isPro = p.code === "pro";
             return (
-              <Card key={f.t}>
-                <CardContent className="flex flex-col gap-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <Icon className="size-4" aria-hidden />
+              <div key={p.code} className={`rounded-xl p-5 ${isPro ? "bg-primary/8" : "bg-card"}`}>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[24px] font-bold">{PACKAGE_NAME[p.code] ?? p.name}</span>
+                  <span className="num text-[24px] font-normal">
+                    {p.quota} <span className="text-[16px] text-foreground">attempt</span>
                   </span>
-                  <div className="text-sm font-semibold">{f.t}</div>
-                  <div className="text-sm text-muted-foreground">{f.d}</div>
-                </CardContent>
-              </Card>
+                </div>
+                <ul className="mt-4 flex flex-col gap-2">
+                  {featureRows.map((f) => {
+                    const has = (PACKAGE_FEATURES[p.code] ?? []).includes(f);
+                    return (
+                      <li key={f} className={`text-[16px] ${has ? "text-foreground" : "text-muted-foreground"}`}>
+                        {has ? "Termasuk" : "Tidak termasuk"}: {FEATURE_LABEL[f]}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Link
+                  href="/login"
+                  className={buttonVariants({ variant: isPro ? "default" : "outline", className: "mt-4 w-full" })}
+                >
+                  Pilih {PACKAGE_NAME[p.code] ?? p.name}
+                </Link>
+              </div>
             );
           })}
         </div>
       </section>
 
-      {/* ── Paket ───────────────────────────────────── */}
-      <section id="paket" className="border-y bg-secondary/40">
-        <div className="mx-auto max-w-6xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Pilih paket</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kuota attempt sesuai paket. Harga dikelola admin saat aktivasi akun.
-          </p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {packages.map((p) => {
-              const isPro = p.code === "pro";
-              const feats = PACKAGE_FEATURES[p.code] ?? [];
-              return (
-                <Card key={p.code} className={cn("h-full", isPro && "ring-2 ring-primary ring-offset-2")}>
-                  <CardContent className="flex flex-1 flex-col gap-4">
-                    <div className="flex items-center justify-between">
-                      <div className="text-base font-bold">{p.name}</div>
-                      {isPro && <Badge className="bg-primary text-primary-foreground ring-0">Terpopuler</Badge>}
-                    </div>
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="num text-3xl font-bold">{p.quota}</span>
-                      <span className="text-sm text-muted-foreground">attempt</span>
-                    </div>
-                    <ul className="flex flex-1 flex-col gap-2">
-                      {feats.map((f) => (
-                        <li key={f} className="flex items-center gap-2 text-sm">
-                          <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden />
-                          {FEATURE_LABEL[f] ?? f}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      href="/login"
-                      className={buttonVariants({ variant: isPro ? "default" : "outline", className: "w-full" })}
-                    >
-                      Pilih {p.name}
-                    </Link>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+      {/* ── cta: a sentence with a blank ─────────────── */}
+      <section className="bg-secondary/40">
+        <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-[1fr_auto]">
+          <Reveal>
+            <p className="text-[24px] font-bold leading-[1.2] tracking-[-0.02em]">
+              Siap tahu posisimu{" "}
+              <Link href="/login" className="inline-flex rounded bg-primary px-4 py-1 align-baseline text-white transition-colors hover:bg-primary/90">
+                sekarang
+              </Link>
+              ?
+            </p>
+            <p className="mt-4 text-[16px] text-foreground">
+              Mulai tryout pertamamu. Skormu dibandingkan dengan passing grade resmi.
+            </p>
+          </Reveal>
+          <Reveal delay={80} className="w-full md:w-[320px]">
+            <div data-ui className="flex flex-col gap-2 rounded-xl bg-card p-5">
+              <div className="text-[13px] font-medium text-muted-foreground">Garis passing di setiap skor</div>
+              {[
+                { label: "TWK", v: 65, color: "bg-twk" },
+                { label: "TIU", v: 80, color: "bg-tiu" },
+                { label: "TKP", v: 166, color: "bg-tkp" },
+              ].map((r) => (
+                <div key={r.label} className="flex items-center gap-3">
+                  <span className="w-8 text-[13px] font-semibold text-foreground">{r.label}</span>
+                  <div className="relative h-2 flex-1 rounded-full bg-secondary">
+                    <div className={`absolute left-0 top-0 h-full rounded-full ${r.color}`} style={{ width: `${Math.min(100, (r.v / 225) * 100)}%` }} />
+                  </div>
+                  <span className="num w-8 text-right text-[13px] font-semibold text-foreground">{r.v}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ── CTA + footer ────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <Card>
-          <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <div className="text-lg font-bold">Siap uji kesiapanmu?</div>
-              <div className="text-sm text-muted-foreground">Mulai tryout pertamamu sekarang.</div>
-            </div>
-            <Link href="/login" className={buttonVariants({ size: "lg", className: "h-11" })}>
-              <Sparkles className="size-4" aria-hidden /> Mulai Sekarang
-            </Link>
-          </CardContent>
-        </Card>
-      </section>
-
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row">
+      {/* ── footer ──────────────────────────────────── */}
+      <footer className="bg-background">
+        <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-2 px-6 py-6 text-[13px] text-muted-foreground sm:flex-row">
           <span>© {new Date().getFullYear()} CPNS Tryout</span>
           <span className="num">Passing grade TWK 65 · TIU 80 · TKP 166 (KepmenPANRB)</span>
+        </div>
+        <div className="mx-auto max-w-[1200px] px-6 pb-6">
+          <p className="credits text-[13px] leading-relaxed text-muted-foreground">
+            Pictures: <a className="underline" href="https://commons.wikimedia.org/w/index.php?curid=76467690">“Monumen Nasional, Jakarta, Indonesia”</a> by Ramayoni, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via Wikimedia Commons; <a className="underline" href="https://commons.wikimedia.org/w/index.php?curid=11759115">“Relief of Indonesian History, Monas”</a> by Gunawan Kartapranata, <a className="underline" href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, via Wikimedia Commons.
+          </p>
         </div>
       </footer>
     </div>
