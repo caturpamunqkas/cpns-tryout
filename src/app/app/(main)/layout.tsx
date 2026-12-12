@@ -39,6 +39,7 @@ export default async function AppMainLayout({ children }: { children: React.Reac
         { href: "/app/graph", label: "Grafik Skor", icon: "grafik" },
         { href: "/app/analysis", label: "AI Analisis", icon: "analisis" },
         { href: "/app/guides", label: "Panduan", icon: "panduan" },
+        { href: "/app/profile", label: "Profil Saya", icon: "peserta" },
       ]}
     >
       {children}
