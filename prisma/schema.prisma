@@ -145,3 +145,16 @@ model GuideDoc {
   visible    Boolean  @default(true)
   uploadedAt DateTime @default(now())
 }
+
+model AiConfig {
+  id        Int      @id @default(1)
+  model     String   @default("gemini-2.5-flash")
+  updatedAt DateTime @updatedAt
+}
+
+model AiKey {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  label     String?
+  createdAt DateTime @default(now())
+}

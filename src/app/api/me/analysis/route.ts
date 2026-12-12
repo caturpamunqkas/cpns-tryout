@@ -3,6 +3,7 @@ import { json, err } from "@/lib/api";
 import { getSessionFromRequest } from "@/lib/auth";
 import { canUseFeature } from "@/lib/gating";
 import { buildTelemetrySummary, requestAnalysis, type AnalysisResult } from "@/lib/ai-analysis";
+import { loadGeminiConfig } from "@/lib/ai/gemini";
 
 const CACHE = new Map<number, { at: number; result: AnalysisResult }>();
 const TTL = 30 * 60 * 1000; // 30 menit
@@ -20,11 +21,8 @@ export async function GET(req: Request) {
   if (summary.overall.totalAttempts === 0) {
     return json({ overview: "Belum ada tryout selesai untuk dianalisis.", categories: [], recommendations: [] });
   }
-  const result = await requestAnalysis(summary, {
-    baseUrl: process.env.AI_BASE_URL ?? "",
-    apiKey: process.env.AI_API_KEY ?? "",
-    model: process.env.AI_MODEL ?? "gpt-4o-mini",
-  });
+  const cfg = await loadGeminiConfig();
+  const result = await requestAnalysis(summary, cfg);
   CACHE.set(s.uid, { at: Date.now(), result });
   return json(result);
 }

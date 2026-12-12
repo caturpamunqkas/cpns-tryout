@@ -1,5 +1,6 @@
 import type { PrismaClient, Prisma } from "@prisma/client";
 import { SUBTES_MAX, type Subtes } from "./config";
+import { callGemini, parseJsonContent } from "./ai/gemini";
 
 export interface CategoryStat {
   category: string;
@@ -90,25 +91,18 @@ export async function buildProgressSeries(
   }));
 }
 
-/** Panggil LLM OpenAI-compatible dengan ringkasan telemetri; return JSON AnalysisResult. */
+/** Panggil Gemini (round-robin multi-key) dengan ringkasan telemetri; return JSON AnalysisResult. */
 export async function requestAnalysis(
   summary: TelemetrySummary,
-  cfg: { baseUrl: string; apiKey: string; model: string; fetchImpl?: typeof fetch }
+  cfg: { apiKeys: string[]; model: string; fetchImpl?: typeof fetch }
 ): Promise<AnalysisResult> {
-  const fetchFn = cfg.fetchImpl ?? fetch;
   const prompt = `Kamu analis hasil tryout CPNS. Berdasarkan data telemetri peserta berikut, buat analisis perilaku (bedakan "lambat karena tidak paham" vs "cepat tapi salah" dari durasi vs akurasi). Data (JSON): ${JSON.stringify(summary)}. Jawab HANYA JSON dengan schema: {"overview": string, "categories": [{"name": string, "level": "kuat"|"sedang"|"lemah", "note": string}], "recommendations": [string]}. Bahasa Indonesia.`;
 
-  const res = await fetchFn(`${cfg.baseUrl.replace(/\/$/, "")}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
-    body: JSON.stringify({
-      model: cfg.model,
-      response_format: { type: "json_object" },
-      messages: [{ role: "user", content: prompt }],
-    }),
+  const text = await callGemini({
+    model: cfg.model,
+    apiKeys: cfg.apiKeys,
+    prompt,
+    fetchImpl: cfg.fetchImpl,
   });
-  if (!res.ok) throw new Error(`AI API error ${res.status}`);
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content ?? "{}";
-  return JSON.parse(content) as AnalysisResult;
+  return parseJsonContent<AnalysisResult>(text);
 }

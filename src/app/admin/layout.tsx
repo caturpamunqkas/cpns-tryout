@@ -27,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/exams", label: "Paket Tryout", icon: "tryout" },
         { href: "/admin/questions", label: "Bank Soal", icon: "soal" },
         { href: "/admin/guides", label: "Panduan PDF", icon: "panduan" },
+        { href: "/admin/ai", label: "Integrasi AI", icon: "analisis" },
       ]}
     >
       {children}
