@@ -12,6 +12,7 @@ import {
   Menu,
   MessageSquare,
   Sparkles,
+  Ticket,
   TrendingUp,
   Users,
   type LucideIcon,
@@ -30,7 +31,9 @@ const iconMap = {
   peserta: Users,
   tryout: ClipboardList,
   soal: FileText,
+  voucher: Ticket,
 } satisfies Record<string, LucideIcon>;
+
 
 export type ShellIconKey = keyof typeof iconMap;
 

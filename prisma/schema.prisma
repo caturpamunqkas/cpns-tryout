@@ -33,6 +33,7 @@ model User {
   createdAt    DateTime    @default(now())
   packages     UserPackage[]
   attempts     Attempt[]
+  vouchersUsed Voucher[]
 }
 
 model Package {
@@ -158,4 +159,16 @@ model AiKey {
   key       String   @unique
   label     String?
   createdAt DateTime @default(now())
+}
+
+model Voucher {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  packageCode String // lite | basic | pro
+  expiresAt   DateTime? // batas waktu penukaran voucher (nullable = tanpa batas)
+  quotaBonus  Int? // kuota tambahan di luar default paket (nullable = pakai default)
+  usedById    Int? // user yang sudah menukar
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  usedBy      User?     @relation(fields: [usedById], references: [id])
 }

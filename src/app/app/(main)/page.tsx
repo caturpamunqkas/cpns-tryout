@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import VoucherRedeemButton from "@/components/VoucherRedeemButton";
 
 export const instant = false;
 
@@ -96,6 +97,7 @@ export default async function AppHome({
             <BookOpen className="size-4" aria-hidden />
             Panduan
           </Link>
+          <VoucherRedeemButton />
         </div>
       </div>
 
