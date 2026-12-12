@@ -57,11 +57,46 @@ export const POST = withAuth("ADMIN", async (req) => {
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
   if (!title || !slug) return err("title dan slug wajib", 400);
+
+  // Config: pakai body.config bila ada, fallback default; sanitasi count per subtes.
   const baseConfig = body?.config && typeof body.config === "object" ? body.config : DEFAULT_EXAM_CONFIG;
+  const safeCount = (v: unknown, fallback: number) => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
   const config = {
-    ...baseConfig,
+    twk: {
+      count: safeCount(baseConfig?.twk?.count, DEFAULT_EXAM_CONFIG.twk.count),
+      durationMin: DEFAULT_EXAM_CONFIG.twk.durationMin,
+    },
+    tiu: {
+      count: safeCount(baseConfig?.tiu?.count, DEFAULT_EXAM_CONFIG.tiu.count),
+      durationMin: DEFAULT_EXAM_CONFIG.tiu.durationMin,
+    },
+    tkp: {
+      count: safeCount(baseConfig?.tkp?.count, DEFAULT_EXAM_CONFIG.tkp.count),
+      durationMin: DEFAULT_EXAM_CONFIG.tkp.durationMin,
+    },
     strictMode: typeof body?.strictMode === "boolean" ? body.strictMode : Boolean(baseConfig.strictMode),
   };
+
+  // Bank soal aktif per subtes harus cukup untuk jumlah yang diminta (count 0 = subtes tidak dipakai).
+  const activeCount = await prisma.question.groupBy({
+    by: ["subtes"],
+    where: { active: true },
+    _count: { _all: true },
+  });
+  const available: Record<string, number> = {};
+  for (const row of activeCount) available[row.subtes] = row._count._all;
+  for (const k of ["twk", "tiu", "tkp"] as const) {
+    const need = config[k].count;
+    if (need === 0) continue; // subtes tidak dipakai di tryout ini
+    const have = available[k.toUpperCase()] ?? 0;
+    if (have < need) {
+      return err(`Bank soal ${k.toUpperCase()} hanya ${have}, kurang untuk ${need} soal. Impor soal dulu atau kurangi jumlah.`, 409);
+    }
+  }
+
   const exists = await prisma.exam.findUnique({ where: { slug } });
   if (exists) return err("slug sudah dipakai", 409);
   const exam = await prisma.exam.create({

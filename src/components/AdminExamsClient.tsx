@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/ui/pagination";
+import { DEFAULT_EXAM_CONFIG } from "@/lib/config";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +56,10 @@ export default function AdminExamsClient() {
   const [slug, setSlug] = useState("");
   const [createStrict, setCreateStrict] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Jumlah soal per subtes — default dari DEFAULT_EXAM_CONFIG (30/35/45)
+  const [countTwk, setCountTwk] = useState(DEFAULT_EXAM_CONFIG.twk.count);
+  const [countTiu, setCountTiu] = useState(DEFAULT_EXAM_CONFIG.tiu.count);
+  const [countTkp, setCountTkp] = useState(DEFAULT_EXAM_CONFIG.tkp.count);
 
   // Modal Pengaturan Tryout
   const [editing, setEditing] = useState<ExamRow | null>(null);
@@ -103,7 +108,16 @@ export default function AdminExamsClient() {
     const res = await fetch("/api/admin/exams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, slug, strictMode: createStrict }),
+      body: JSON.stringify({
+        title,
+        slug,
+        strictMode: createStrict,
+        config: {
+          twk: { ...DEFAULT_EXAM_CONFIG.twk, count: countTwk },
+          tiu: { ...DEFAULT_EXAM_CONFIG.tiu, count: countTiu },
+          tkp: { ...DEFAULT_EXAM_CONFIG.tkp, count: countTkp },
+        },
+      }),
     });
     const data = await res.json();
     setCreating(false);
@@ -114,6 +128,9 @@ export default function AdminExamsClient() {
     setTitle("");
     setSlug("");
     setCreateStrict(false);
+    setCountTwk(DEFAULT_EXAM_CONFIG.twk.count);
+    setCountTiu(DEFAULT_EXAM_CONFIG.tiu.count);
+    setCountTkp(DEFAULT_EXAM_CONFIG.tkp.count);
     setCreateOpen(false);
     setPage(1);
     setReloadKey((k) => k + 1);
@@ -385,6 +402,47 @@ export default function AdminExamsClient() {
                 onChange={(e) => setSlug(e.target.value)}
                 required
               />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Jumlah Soal per Subtes</Label>
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="count-twk" className="text-[11px] font-semibold text-twk">TWK</Label>
+                  <Input
+                    id="count-twk"
+                    type="number"
+                    min={0}
+                    className="num h-10"
+                    value={countTwk}
+                    onChange={(e) => setCountTwk(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="count-tiu" className="text-[11px] font-semibold text-tiu">TIU</Label>
+                  <Input
+                    id="count-tiu"
+                    type="number"
+                    min={0}
+                    className="num h-10"
+                    value={countTiu}
+                    onChange={(e) => setCountTiu(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="count-tkp" className="text-[11px] font-semibold text-tkp">TKP</Label>
+                  <Input
+                    id="count-tkp"
+                    type="number"
+                    min={0}
+                    className="num h-10"
+                    value={countTkp}
+                    onChange={(e) => setCountTkp(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Soal diacak dari bank sesuai subtes. Isi 0 untuk melewati subtes tersebut.
+              </p>
             </div>
             <div className="flex flex-col gap-2">
               <Label>Mode Pengawasan Ujian</Label>
