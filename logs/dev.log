@@ -2,35 +2,24 @@
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 4.3s
-✓ Running next.config.ts took 1131ms
+✓ Ready in 2.8s
+✓ Running next.config.ts took 380ms
+⚠ Slow filesystem detected. The benchmark took 2362ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+See more: https://nextjs.org/docs/app/guides/local-development
 - Cache Components enabled
 - Partial Prefetching enabled
 
-⚠ Slow filesystem detected. The benchmark took 835ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
-See more: https://nextjs.org/docs/app/guides/local-development
 ○ Compiling / ...
- GET / 200 in 904ms (next.js: 406ms, application-code: 498ms)
-○ Compiling /login ...
- GET /login 200 in 105ms (next.js: 5ms, application-code: 100ms)
- POST /api/auth/login 200 in 755ms (next.js: 99ms, application-code: 656ms)
- GET /api/admin/ai 500 in 88ms (next.js: 19ms, application-code: 69ms)
- POST /api/admin/ai 500 in 7ms (next.js: 1.0ms, application-code: 6ms)
- POST /api/admin/ai 500 in 8ms (next.js: 1.2ms, application-code: 7ms)
- POST /api/auth/login 200 in 43ms (next.js: 1.1ms, application-code: 42ms)
- GET /api/admin/ai 200 in 7ms (next.js: 0.9ms, application-code: 6ms)
- POST /api/admin/ai 200 in 1267ms (next.js: 1.3ms, application-code: 1266ms)
- POST /api/admin/ai 200 in 457ms (next.js: 1.0ms, application-code: 456ms)
- POST /api/auth/login 200 in 36ms (next.js: 0.8ms, application-code: 36ms)
- PATCH /api/admin/ai 502 in 108ms (next.js: 0.6ms, application-code: 107ms)
- DELETE /api/admin/ai/1 200 in 3.6s (next.js: 3.1s, application-code: 461ms)
- POST /api/admin/ai 200 in 425ms (next.js: 0.8ms, application-code: 425ms)
- POST /api/auth/login 200 in 40ms (next.js: 0.7ms, application-code: 39ms)
-○ Compiling /admin/ai ...
- GET /admin/ai 200 in 121ms (next.js: 9ms, application-code: 112ms)
- GET /admin/users 200 in 84ms (next.js: 4ms, application-code: 79ms)
- GET /api/admin/users?page=1&plan=all 200 in 32ms (next.js: 21ms, application-code: 11ms)
- GET / 200 in 285ms (next.js: 0.9ms, application-code: 284ms)
- GET /apple-touch-icon.png 404 in 483ms (next.js: 418ms, application-code: 65ms)
- GET /apple-touch-icon-precomposed.png 404 in 491ms (next.js: 432ms, application-code: 59ms)
- GET / 200 in 272ms (next.js: 0.8ms, application-code: 272ms)
+ GET / 200 in 1142ms (next.js: 626ms, application-code: 516ms)
+○ Compiling /api/auth/login ...
+ POST /api/auth/login 200 in 259ms (next.js: 196ms, application-code: 63ms)
+○ Compiling /api/admin/exams ...
+ POST /api/admin/exams 409 in 28ms (next.js: 19ms, application-code: 9ms)
+ POST /api/admin/exams 409 in 5ms (next.js: 0.8ms, application-code: 5ms)
+ POST /api/admin/exams 409 in 5ms (next.js: 1.0ms, application-code: 4ms)
+ POST /api/auth/login 200 in 44ms (next.js: 1.1ms, application-code: 43ms)
+ POST /api/admin/exams 409 in 6ms (next.js: 1.0ms, application-code: 5ms)
+ POST /api/auth/login 200 in 40ms (next.js: 1.1ms, application-code: 38ms)
+ POST /api/admin/exams 409 in 10ms (next.js: 1.3ms, application-code: 9ms)
+ POST /api/auth/login 200 in 36ms (next.js: 0.9ms, application-code: 35ms)
+ POST /api/admin/exams 201 in 488ms (next.js: 1.3ms, application-code: 486ms)

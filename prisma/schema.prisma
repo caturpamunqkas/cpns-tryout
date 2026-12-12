@@ -21,6 +21,7 @@ enum Subtes {
 enum AttemptStatus {
   IN_PROGRESS
   FINISHED
+  ABANDONED
 }
 
 model User {

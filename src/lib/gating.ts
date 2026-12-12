@@ -60,3 +60,35 @@ export async function consumeQuota(tx: Prisma.TransactionClient, userPackageId: 
   });
   return res.count === 1;
 }
+
+/**
+ * Batalkan attempt yatim: IN_PROGRESS yang tidak ada aktivitas sama sekali
+ * (startedAt lamanya) lebih dari `staleMs`. Status jadi ABANDONED dan kuota
+ * paket aktif milik peserta dikembalikan. Dipanggil lazily saat startAttempt.
+ */
+export async function abandonStaleAttempts(db: PrismaClient, now = Date.now(), staleMs = 2 * 60 * 60 * 1000): Promise<number> {
+  const cutoff = new Date(now - staleMs);
+  const stale = await db.attempt.findMany({
+    where: { status: "IN_PROGRESS", startedAt: { lt: cutoff } },
+    select: { id: true, userId: true },
+    take: 100,
+  });
+  if (stale.length === 0) return 0;
+
+  const abandoned = await db.attempt.updateMany({
+    where: { id: { in: stale.map((a) => a.id) }, status: "IN_PROGRESS" },
+    data: { status: "ABANDONED", finishedAt: new Date(now) },
+  });
+
+  // Kembalikan kuota ke paket aktif masing-masing peserta (best-effort).
+  for (const a of stale) {
+    const up = await getActiveUserPackage(db, a.userId);
+    if (up) {
+      await db.userPackage.update({
+        where: { id: up.id },
+        data: { quotaRemaining: { increment: 1 } },
+      });
+    }
+  }
+  return abandoned.count;
+}

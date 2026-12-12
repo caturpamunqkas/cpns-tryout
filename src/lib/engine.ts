@@ -2,7 +2,7 @@ import type { PrismaClient, Prisma } from "@prisma/client";
 import type { ExamConfig, Subtes } from "./config";
 import { SUBTES_ORDER } from "./config";
 import { drawAttemptQuestions } from "./draw";
-import { canStartAttempt, getActiveUserPackage, consumeQuota } from "./gating";
+import { canStartAttempt, getActiveUserPackage, consumeQuota, abandonStaleAttempts } from "./gating";
 import { scoreAttempt, type AttemptScore, type ScoreableQuestion } from "./scoring";
 
 export class DeadlinePassedError extends Error {}
@@ -35,6 +35,9 @@ function cfgKey(subtes: Subtes): Lowercase<Subtes> {
 }
 
 export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now(), accessCode?: string) {
+  // Bersihkan attempt yatim (IN_PROGRESS > 2 jam) supaya kuota kembali sebelum gating.
+  await abandonStaleAttempts(db, now);
+
   const check = await canStartAttempt(db, userId);
   if (!check.ok) throw new GatingError(check.reason!);
 
