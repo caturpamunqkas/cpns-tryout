@@ -331,7 +331,7 @@ export default function AdminUsersClient() {
                 const maxQ = pkgMeta ? Math.max(pkgMeta.quota, pkg?.quotaRemaining ?? 0) : pkg?.quotaRemaining ?? 0;
                 const pct = maxQ > 0 && pkg ? Math.min(100, Math.round((pkg.quotaRemaining / maxQ) * 100)) : 0;
                 const isExhausted = Boolean(pkg && pkg.quotaRemaining <= 0);
-                const waInfo = `Halo ${u.name}, akun CPNS.AI Anda aktif (Email: ${u.email}${pkg ? `, Paket: ${pkg.name}, Sisa kuota: ${pkg.quotaRemaining}x` : ""}). Silakan login di ${typeof window !== "undefined" ? window.location.origin : ""}/login`;
+                const waInfo = `Halo ${u.name}, akun LulusCPNS Anda aktif (Email: ${u.email}${pkg ? `, Paket: ${pkg.name}, Sisa kuota: ${pkg.quotaRemaining}x` : ""}). Silakan login di ${typeof window !== "undefined" ? window.location.origin : ""}/login`;
 
                 return (
                   <TableRow key={u.id}>
@@ -488,7 +488,7 @@ export default function AdminUsersClient() {
                   className="gap-1.5"
                   onClick={() =>
                     copyText(
-                      `Halo ${createdCreds.name}, akun CPNS.AI Anda sudah siap!\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.tempPassword}\nPaket: ${createdCreds.pkgCode.toUpperCase()}\nLogin di: ${window.location.origin}/login`
+                      `Halo ${createdCreds.name}, akun LulusCPNS Anda sudah siap!\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.tempPassword}\nPaket: ${createdCreds.pkgCode.toUpperCase()}\nLogin di: ${window.location.origin}/login`
                     )
                   }
                 >

@@ -1,4 +1,4 @@
-# Deploy CPNS Tryout
+# Deploy LulusCPNS
 
 Server: `192.168.100.70:3450` (LAN). Dev VPS ini.
 

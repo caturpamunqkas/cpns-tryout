@@ -37,7 +37,7 @@ export default function LoginPage() {
     router.push(data.redirect ?? "/app");
   }
 
-  const waUrl = getWhatsAppUrl("Halo Admin CPNS.AI, saya ingin membuat akun tryout CPNS.");
+  const waUrl = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin membuat akun tryout CPNS.");
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-card lg:grid-cols-2">
@@ -49,7 +49,7 @@ export default function LoginPage() {
         </svg>
 
         <Link href="/" className="relative w-fit">
-          <BrandMark label="CPNS.AI" dark />
+          <BrandMark label="LulusCPNS" dark />
         </Link>
 
         <div className="relative flex max-w-[520px] flex-col gap-6">
@@ -86,7 +86,7 @@ export default function LoginPage() {
       <main className="flex flex-col items-center justify-center bg-background p-6 sm:p-10 lg:bg-card">
         <div className="mb-6 w-full max-w-[420px] lg:hidden">
           <Link href="/" className="inline-flex">
-            <BrandMark label="CPNS.AI" />
+            <BrandMark label="LulusCPNS" />
           </Link>
         </div>
 

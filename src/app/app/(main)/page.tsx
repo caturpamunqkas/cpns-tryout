@@ -59,7 +59,7 @@ export default async function AppHome({
   const latest = recentFinished[0] ?? null;
 
   const waAddQuota = getWhatsAppUrl(
-    `Halo Admin CPNS.AI, saya ${user?.name ?? "peserta"} ingin menambah kuota tryout.`
+    `Halo Admin LulusCPNS, saya ${user?.name ?? "peserta"} ingin menambah kuota tryout.`
   );
 
   return (

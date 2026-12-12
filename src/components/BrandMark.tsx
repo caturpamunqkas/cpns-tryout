@@ -2,7 +2,7 @@ import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function BrandMark({
-  label = "CPNS.AI",
+  label = "LulusCPNS",
   dark = false,
   size = "md",
   className,

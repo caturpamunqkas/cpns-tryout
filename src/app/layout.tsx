@@ -8,7 +8,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "CPNS.AI — Simulasi Tryout CAT CPNS & AI Analisis",
+  title: "LulusCPNS — Simulasi Tryout CAT CPNS & AI Analisis",
   description: "Ukur kesiapan TWK, TIU, dan TKP dengan simulasi CAT BKN dan AI analisis waktu pengerjaan.",
 };
 

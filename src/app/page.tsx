@@ -58,7 +58,7 @@ export default async function Home() {
   }
 
   const featureOrder = PACKAGE_FEATURES.pro;
-  const waGeneral = getWhatsAppUrl("Halo Admin CPNS.AI, saya ingin tanya paket tryout CPNS.");
+  const waGeneral = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin tanya paket tryout CPNS.");
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -66,7 +66,7 @@ export default async function Home() {
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="shrink-0">
-            <BrandMark label="CPNS.AI" />
+            <BrandMark label="LulusCPNS" />
           </Link>
 
           <nav className="hidden items-center gap-7 md:flex" aria-label="Navigasi utama">
@@ -483,7 +483,7 @@ export default async function Home() {
               const title = PACKAGE_NAME[p.code] ?? p.name;
               const isPopular = p.code === "pro" || (packages.length === 3 && idx === 1 && !packages.some((x) => x.code === "pro"));
               const included = PACKAGE_FEATURES[p.code] ?? [];
-              const waUrl = getWhatsAppUrl(`Halo Admin CPNS.AI, saya ingin pesan Paket ${title} (${p.quota}x Tryout).`);
+              const waUrl = getWhatsAppUrl(`Halo Admin LulusCPNS, saya ingin pesan Paket ${title} (${p.quota}x Tryout).`);
 
               return (
                 <Reveal key={p.code} delay={idx * 60}>
@@ -614,7 +614,7 @@ export default async function Home() {
           </div>
 
           <div className="flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#94A3B8] sm:flex-row sm:items-center">
-            <span>© {new Date().getFullYear()} CPNS.AI · Platform Simulasi Tryout CAT CPNS + AI Analisis</span>
+            <span>© {new Date().getFullYear()} LulusCPNS · Platform Simulasi Tryout CAT CPNS + AI Analisis</span>
             <span className="num">TWK 65 · TIU 80 · TKP 166 (KepmenPANRB)</span>
           </div>
         </div>

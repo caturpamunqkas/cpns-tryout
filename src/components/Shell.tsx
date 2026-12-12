@@ -128,7 +128,7 @@ export default function Shell({
   );
 
   const sidebarFooter = (dark: boolean) => {
-    const waUrl = getWhatsAppUrl("Halo Admin CPNS.AI, saya ingin menambah kuota tryout.");
+    const waUrl = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin menambah kuota tryout.");
     const pct =
       quotaWidget && quotaWidget.totalQuota > 0
         ? Math.min(100, Math.round((quotaWidget.quotaRemaining / quotaWidget.totalQuota) * 100))
@@ -214,7 +214,7 @@ export default function Shell({
             isAdmin ? "border-[#1E293B]" : "border-border"
           )}
         >
-          <BrandMark label={isAdmin ? "CPNS.AI Admin" : "CPNS.AI"} dark={isAdmin} size="sm" />
+          <BrandMark label={isAdmin ? "LulusCPNS Admin" : "LulusCPNS"} dark={isAdmin} size="sm" />
         </div>
         {navList(isAdmin)}
         <div
@@ -247,7 +247,7 @@ export default function Shell({
                     isAdmin ? "border-[#1E293B]" : "border-border"
                   )}
                 >
-                  <BrandMark label={isAdmin ? "CPNS.AI Admin" : "CPNS.AI"} dark={isAdmin} size="sm" />
+                  <BrandMark label={isAdmin ? "LulusCPNS Admin" : "LulusCPNS"} dark={isAdmin} size="sm" />
                   <SheetTitle className="sr-only">{title}</SheetTitle>
                 </SheetHeader>
                 {navList(isAdmin)}

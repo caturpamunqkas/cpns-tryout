@@ -1,5 +1,5 @@
 [Unit]
-Description=CPNS Tryout (Next.js)
+Description=LulusCPNS (Next.js)
 After=network.target
 
 [Service]

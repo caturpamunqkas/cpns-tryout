@@ -641,7 +641,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="hidden sm:block">
-              <BrandMark label="CPNS.AI" dark size="sm" />
+              <BrandMark label="LulusCPNS" dark size="sm" />
             </div>
             <span className="rounded-full border border-[#334155] bg-[#1E293B] px-3 py-1 text-xs font-semibold text-[#CBD5E1]">
               {state.activeSubtes} · Soal {currentIndex + 1}/{activeQuestions.length}
