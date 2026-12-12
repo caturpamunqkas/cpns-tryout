@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, CalendarClock, KeyRound } from "lucide-react";
+import { CalendarClock, KeyRound, Plus, Search, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface ExamRow {
   id: number;
@@ -29,44 +30,93 @@ interface ExamRow {
   opensAt: string | null;
   closesAt: string | null;
   accessCode: string | null;
-  config: { twk: { count: number; durationMin: number }; tiu: { count: number; durationMin: number }; tkp: { count: number; durationMin: number } };
+  config: {
+    twk: { count: number; durationMin: number };
+    tiu: { count: number; durationMin: number };
+    tkp: { count: number; durationMin: number };
+    strictMode?: boolean;
+  };
 }
 
 export default function AdminExamsClient() {
   const [exams, setExams] = useState<ExamRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState({ ALL: 0, PUBLISHED: 0, DRAFT: 0 });
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  // Modal Buat Tryout
+  const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
+  const [createStrict, setCreateStrict] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  // Modal Pengaturan Tryout
   const [editing, setEditing] = useState<ExamRow | null>(null);
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [accessCode, setAccessCode] = useState("");
+  const [editStrict, setEditStrict] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function load(p = 1) {
-    const res = await fetch(`/api/admin/exams?page=${p}`);
-    if (res.ok) {
-      const data = await res.json();
-      setExams(data.exams);
-      setTotal(data.total);
-      setPage(data.page);
-    }
-  }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (search === debouncedSearch) return;
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, debouncedSearch]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(page),
+      status: statusFilter,
+    });
+    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
+
+    fetch(`/api/admin/exams?${params.toString()}`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok || controller.signal.aborted) return;
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        setExams(data.exams);
+        setTotal(data.total);
+        if (data.counts) setCounts(data.counts);
+      })
+      .catch((err) => {
+        if (err?.name !== "AbortError") throw err;
+      });
+    return () => controller.abort();
+  }, [page, statusFilter, debouncedSearch, reloadKey]);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    setCreating(true);
     const res = await fetch("/api/admin/exams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, slug }),
+      body: JSON.stringify({ title, slug, strictMode: createStrict }),
     });
     const data = await res.json();
-    if (!res.ok) { setMsg(data.error); return; }
-    setTitle(""); setSlug(""); load(1);
+    setCreating(false);
+    if (!res.ok) {
+      setMsg(data.error ?? "Gagal membuat paket tryout");
+      return;
+    }
+    setTitle("");
+    setSlug("");
+    setCreateStrict(false);
+    setCreateOpen(false);
+    setPage(1);
+    setReloadKey((k) => k + 1);
   }
 
   async function toggle(exam: ExamRow) {
@@ -75,7 +125,7 @@ export default function AdminExamsClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ published: !exam.published }),
     });
-    load(page);
+    setReloadKey((k) => k + 1);
   }
 
   function openEdit(exam: ExamRow) {
@@ -83,6 +133,7 @@ export default function AdminExamsClient() {
     setOpensAt(exam.opensAt ? toLocalInput(exam.opensAt) : "");
     setClosesAt(exam.closesAt ? toLocalInput(exam.closesAt) : "");
     setAccessCode(exam.accessCode ?? "");
+    setEditStrict(Boolean(exam.config?.strictMode));
   }
 
   async function saveEvent() {
@@ -96,12 +147,16 @@ export default function AdminExamsClient() {
         opensAt: opensAt || null,
         closesAt: closesAt || null,
         accessCode: accessCode || null,
+        strictMode: editStrict,
       }),
     });
     setSaving(false);
-    if (!res.ok) { setMsg((await res.json()).error ?? "Gagal menyimpan"); return; }
+    if (!res.ok) {
+      setMsg((await res.json()).error ?? "Gagal menyimpan");
+      return;
+    }
     setEditing(null);
-    load(page);
+    setReloadKey((k) => k + 1);
   }
 
   const toLocalInput = (iso: string) => {
@@ -113,103 +168,182 @@ export default function AdminExamsClient() {
     iso ? new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null;
 
   return (
-    <div className="max-w-4xl flex flex-col gap-5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-base font-semibold">
-          Tryout <span className="num ml-1 text-sm font-medium text-muted-foreground">{total}</span>
-        </h2>
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Paket Tryout &amp; Jadwal</h1>
+          <p className="text-sm text-muted-foreground">
+            Atur sesi tryout CAT SKD, jadwal buka/tutup, dan kode akses peserta.
+          </p>
+        </div>
+        <Button onClick={() => setCreateOpen(true)} className="h-10 gap-2 rounded-lg px-4 font-semibold">
+          <Plus className="size-4" aria-hidden />
+          Buat Tryout Baru
+        </Button>
       </div>
 
       {msg && (
-        <Alert>
+        <Alert className="rounded-xl border-border bg-card">
           <AlertDescription>{msg}</AlertDescription>
         </Alert>
       )}
 
-      <Card size="sm">
-        <CardContent>
-          <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="flex flex-col gap-1.5 flex-1">
-              <Label htmlFor="exam-title">Judul</Label>
-              <Input id="exam-title" className="h-10" value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </div>
-            <div className="flex flex-col gap-1.5 flex-1">
-              <Label htmlFor="exam-slug">Slug</Label>
-              <Input id="exam-slug" className="h-10" placeholder="tryout-1" value={slug} onChange={(e) => setSlug(e.target.value)} required />
-            </div>
-            <Button type="submit" className="h-10 gap-2 w-full sm:w-auto">
-              <Plus className="size-4" aria-hidden />
-              Buat Tryout
-            </Button>
-          </form>
+      {/* Filter Bar */}
+      <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0">
+        <CardContent className="flex flex-col gap-3 p-0 md:flex-row md:items-center md:justify-between">
+          <div className="relative w-full md:w-80">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari judul atau slug tryout..."
+              className="h-9 rounded-lg border-border bg-background pl-9"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "ALL", label: `Semua (${counts.ALL})` },
+                { id: "PUBLISHED", label: `Published (${counts.PUBLISHED})` },
+                { id: "DRAFT", label: `Draft (${counts.DRAFT})` },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(f.id);
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  statusFilter === f.id
+                    ? "border-[#93C5FD] bg-accent text-[#1D4ED8]"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
-      <Card className="py-0 overflow-hidden">
+      {/* Tabel Paket Tryout */}
+      <Card className="gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 ring-0">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Tryout</TableHead>
-                <TableHead>Komposisi</TableHead>
-                <TableHead>Jadwal & Kode</TableHead>
-                <TableHead className="text-right">Status & Aksi</TableHead>
+                <TableHead className="min-w-[220px]">Tryout</TableHead>
+                <TableHead className="w-[240px]">Komposisi Soal</TableHead>
+                <TableHead className="min-w-[210px]">Jadwal &amp; Kode</TableHead>
+                <TableHead className="w-[120px]">Status</TableHead>
+                <TableHead className="w-[220px] text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {exams.map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell>
-                    <div className="text-sm font-semibold">{e.title}</div>
-                    <div className="text-xs num text-muted-foreground">{e.slug} · {e.attempts} attempt</div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1.5 flex-wrap">
-                      <Badge className="bg-twk text-primary-foreground ring-0">TWK {e.config.twk.count}</Badge>
-                      <Badge className="bg-tiu text-primary-foreground ring-0">TIU {e.config.tiu.count}</Badge>
-                      <Badge className="bg-tkp text-primary-foreground ring-0">TKP {e.config.tkp.count}</Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1.5 flex-wrap">
-                      {e.accessCode && (
-                        <Badge variant="secondary" className="ring-0 num">
-                          <KeyRound className="size-3 mr-1" aria-hidden />
-                          {e.accessCode}
-                        </Badge>
-                      )}
-                      {(e.opensAt || e.closesAt) && (
-                        <Badge variant="secondary" className="ring-0 num">
-                          <CalendarClock className="size-3 mr-1" aria-hidden />
-                          {fmtWhen(e.opensAt) ?? "…"} → {fmtWhen(e.closesAt) ?? "…"}
-                        </Badge>
-                      )}
-                      {!e.accessCode && !e.opensAt && !e.closesAt && (
-                        <span className="text-xs text-muted-foreground">Selalu terbuka</span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end items-center gap-1">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(e)}>
-                        Jadwal & Kode
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => toggle(e)}
-                        className={e.published ? "border-ok/40 text-ok" : "text-muted-foreground"}
+              {exams.map((e) => {
+                const totalDur = e.config.twk.durationMin + e.config.tiu.durationMin + e.config.tkp.durationMin;
+                return (
+                  <TableRow key={e.id}>
+                    <TableCell>
+                      <div className="flex max-w-[260px] flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold text-foreground">{e.title}</span>
+                          {e.config?.strictMode ? (
+                            <Badge variant="secondary" className="gap-1 border-0 bg-danger-soft text-[10px] font-semibold text-danger">
+                              <ShieldAlert className="size-3" aria-hidden />
+                              Mode Ketat
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="gap-1 border-0 bg-secondary text-[10px] font-medium text-muted-foreground">
+                              <ShieldCheck className="size-3" aria-hidden />
+                              Normal
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="num truncate text-xs text-muted-foreground">
+                          {e.slug} · {e.attempts} attempt
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5">
+                          <Badge className="border-0 bg-twk-soft font-semibold text-twk">TWK {e.config.twk.count}</Badge>
+                          <Badge className="border-0 bg-tiu-soft font-semibold text-tiu">TIU {e.config.tiu.count}</Badge>
+                          <Badge className="border-0 bg-tkp-soft font-semibold text-tkp">TKP {e.config.tkp.count}</Badge>
+                        </div>
+                        <span className="num text-[11px] text-muted-foreground">Total {totalDur} menit</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        {e.accessCode && (
+                          <Badge variant="secondary" className="num w-fit border-0 bg-accent font-semibold text-[#1D4ED8]">
+                            <KeyRound className="mr-1 size-3" aria-hidden />
+                            {e.accessCode}
+                          </Badge>
+                        )}
+                        {(e.opensAt || e.closesAt) && (
+                          <span className="num inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+                            <span>
+                              {fmtWhen(e.opensAt) ?? "…"} → {fmtWhen(e.closesAt) ?? "…"}
+                            </span>
+                          </span>
+                        )}
+                        {!e.accessCode && !e.opensAt && !e.closesAt && (
+                          <span className="text-xs text-muted-foreground">Selalu terbuka</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "border-0 font-semibold",
+                          e.published ? "bg-ok-soft text-ok" : "bg-secondary text-muted-foreground"
+                        )}
                       >
                         {e.published ? "Published" : "Draft"}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-lg bg-card px-2.5 text-xs font-medium"
+                          onClick={() => openEdit(e)}
+                        >
+                          Pengaturan
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => toggle(e)}
+                          className={cn(
+                            "h-8 rounded-lg px-2.5 text-xs font-semibold",
+                            e.published
+                              ? "border-[#A7F3D0] bg-ok-soft text-ok hover:bg-ok-soft"
+                              : "bg-card text-foreground"
+                          )}
+                        >
+                          {e.published ? "Tarik Draft" : "Publish"}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {exams.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
-                    Belum ada tryout. Buat tryout pertama di form atas.
+                  <TableCell colSpan={5} className="py-12 text-left text-sm text-muted-foreground sm:text-center">
+                    Tidak ada paket tryout yang cocok. Klik Buat Tryout Baru untuk menambahkan sesi.
                   </TableCell>
                 </TableRow>
               )}
@@ -218,27 +352,144 @@ export default function AdminExamsClient() {
         </CardContent>
       </Card>
 
-      <Pagination page={page} total={total} perPage={10} onPageChange={(p) => load(p)} />
+      <Pagination page={page} total={total} perPage={10} onPageChange={(p) => setPage(p)} />
 
-      {/* Dialog jadwal + kode akses */}
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent className="sm:max-w-sm">
+      {/* Modal Buat Tryout */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-[460px]">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Jadwal & Kode Akses</DialogTitle>
-            <DialogDescription className="text-xs num">{editing?.title}</DialogDescription>
+            <DialogTitle className="text-base font-semibold">Buat Paket Tryout Baru</DialogTitle>
+            <DialogDescription>
+              Tambahkan sesi simulasi CAT SKD baru. Pengaturan jadwal &amp; kode akses bisa diatur setelah dibuat.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={create} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="exam-title">Judul Tryout</Label>
+              <Input
+                id="exam-title"
+                className="h-10"
+                placeholder="Tryout SKD Nasional #4"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="exam-slug">Slug URL</Label>
+              <Input
+                id="exam-slug"
+                className="num h-10"
+                placeholder="tryout-skd-4"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Mode Pengawasan Ujian</Label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCreateStrict(false)}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
+                    !createStrict
+                      ? "border-2 border-primary bg-accent-tint"
+                      : "border-border bg-card hover:bg-secondary/60"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <ShieldCheck className="size-3.5 text-primary" aria-hidden />
+                    Mode Normal
+                  </span>
+                  <span className="text-[11px] leading-snug text-muted-foreground">
+                    Anti-copy soal + peringatan pindah tab ringan tanpa auto-selesai.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreateStrict(true)}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
+                    createStrict
+                      ? "border-2 border-[#DC2626] bg-danger-tint"
+                      : "border-border bg-card hover:bg-secondary/60"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger">
+                    <ShieldAlert className="size-3.5" aria-hidden />
+                    Mode Ketat
+                  </span>
+                  <span className="text-[11px] leading-snug text-muted-foreground">
+                    Wajib Fullscreen &amp; auto-selesai pada 3× pindah tab/keluar layar.
+                  </span>
+                </button>
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={creating} className="gap-1.5">
+                <Plus className="size-3.5" aria-hidden />
+                {creating ? "Menyimpan…" : "Buat Tryout"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog pengaturan mode, jadwal + kode akses */}
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Pengaturan Tryout (Mode, Jadwal &amp; Kode)</DialogTitle>
+            <DialogDescription className="num text-xs">{editing?.title}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
+              <Label className="text-xs">Mode Ujian</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditStrict(false)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                    !editStrict
+                      ? "border-2 border-primary bg-accent-tint text-[#1D4ED8]"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+                  Mode Normal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditStrict(true)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                    editStrict
+                      ? "border-2 border-[#DC2626] bg-danger-tint text-danger"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
+                  Mode Ketat
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="opensAt" className="text-xs">Dibuka (kosong = selalu)</Label>
-              <Input id="opensAt" type="datetime-local" className="h-10 num" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+              <Input id="opensAt" type="datetime-local" className="num h-10" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="closesAt" className="text-xs">Ditutup (kosong = selalu)</Label>
-              <Input id="closesAt" type="datetime-local" className="h-10 num" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+              <Input id="closesAt" type="datetime-local" className="num h-10" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="accessCode" className="text-xs">Kode akses (kosong = tanpa kode)</Label>
-              <Input id="accessCode" className="h-10 num uppercase" placeholder="mis. NASIONAL12" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+              <Input id="accessCode" className="num h-10 uppercase" placeholder="mis. NASIONAL12" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
             </div>
             <DialogFooter className="gap-2">
               <Button variant="ghost" onClick={() => setEditing(null)}>Batal</Button>

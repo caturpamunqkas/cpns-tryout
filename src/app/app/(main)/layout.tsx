@@ -9,17 +9,35 @@ export default async function AppMainLayout({ children }: { children: React.Reac
   const cookieStore = await cookies();
   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
   const session = await getSessionFromRequest(new Request("http://local/app", { headers: { Cookie: all } }));
-  const user = await prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } });
+
+  const [user, activePkg] = await Promise.all([
+    prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+    prisma.userPackage.findFirst({
+      where: { userId: session!.uid, active: true },
+      orderBy: { activatedAt: "desc" },
+      include: { package: { select: { name: true, quota: true } } },
+    }),
+  ]);
+
+  const quotaWidget = activePkg
+    ? {
+        packageName: activePkg.package.name,
+        quotaRemaining: activePkg.quotaRemaining,
+        totalQuota: Math.max(activePkg.package.quota, activePkg.quotaRemaining),
+      }
+    : null;
 
   return (
     <Shell
+      variant="peserta"
       section="Peserta"
-      title="Ruang Tryout"
+      title="Panel Peserta"
       user={{ name: user?.name ?? "Peserta", role: "Peserta" }}
+      quotaWidget={quotaWidget}
       links={[
-        { href: "/app", label: "Katalog Tryout", icon: "katalog" },
+        { href: "/app", label: "Dashboard & Tryout", icon: "katalog" },
         { href: "/app/graph", label: "Grafik Skor", icon: "grafik" },
-        { href: "/app/analysis", label: "Analisis AI", icon: "analisis" },
+        { href: "/app/analysis", label: "AI Analisis", icon: "analisis" },
         { href: "/app/guides", label: "Panduan", icon: "panduan" },
       ]}
     >

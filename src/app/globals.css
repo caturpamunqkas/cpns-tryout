@@ -16,7 +16,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--text);
 
-  /* brand: biru institusi #118eea */
+  /* brand: royal blue #2563eb (FigCraft design) */
   --primary: var(--accent);
   --primary-foreground: #ffffff;
 
@@ -26,18 +26,24 @@
   --muted: var(--surface-raised);
   --muted-foreground: var(--text-3);
 
-  --destructive: var(--danger);
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
-  --border: rgba(26, 36, 56, 0.08);
-  --input: rgba(26, 36, 56, 0.14);
-  --ring: rgba(17, 142, 234, 0.25);
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: rgba(37, 99, 235, 0.25);
 
   /* radius scale system.md: kontrol 8, kartu 12, modal 16 */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+}
+
+:root[data-runner-theme="night"] {
+  --border: #263248;
+  --input: #334155;
+  --ring: rgba(96, 165, 250, 0.35);
 }
 
 @theme inline {
@@ -56,7 +62,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent-tint);
-  --color-accent-foreground: var(--accent);
+  --color-accent-foreground: var(--accent-ink);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -81,6 +87,9 @@
 
   /* surface tambahan */
   --color-raised: var(--surface-raised);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-indigo: var(--brand-indigo);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

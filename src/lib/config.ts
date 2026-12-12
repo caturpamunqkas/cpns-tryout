@@ -18,6 +18,7 @@ export interface ExamConfig {
   twk: SubtesConfig;
   tiu: SubtesConfig;
   tkp: SubtesConfig;
+  strictMode?: boolean;
 }
 
 export const DEFAULT_EXAM_CONFIG: ExamConfig = {

@@ -215,8 +215,24 @@ describe("finishAttempt & getRunnerState", () => {
     expect(s).not.toContain("answerKey");
     expect(s).not.toContain("optionScores");
     expect(s).not.toContain("discussionMd");
+    expect(state.strictMode).toBe(false);
     // hanya soal TWK (aktif) yang terbaca; TIU/TKP masih LOCKED -> disembunyikan
     expect(state.questions.length).toBe(2);
     expect(state.questions.every((q) => q.subtes === "TWK")).toBe(true);
+  });
+
+  test("getRunnerState mengembalikan strictMode=true saat exam dikonfigurasi mode ketat", async () => {
+    const strictExam = await prisma.exam.create({
+      data: {
+        slug: `strict-${Date.now()}`,
+        title: "Tryout Ketat",
+        config: JSON.stringify({ ...CFG, strictMode: true }),
+        published: true,
+      },
+    });
+    userId = await freshUser();
+    const attempt = await startAttempt(prisma, userId, strictExam.id);
+    const state = await getRunnerState(prisma, attempt.id, Date.now());
+    expect(state.strictMode).toBe(true);
   });
 });

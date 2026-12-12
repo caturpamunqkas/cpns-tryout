@@ -13,14 +13,9 @@ interface ScoreData {
 const KEYS = ["TWK", "TIU", "TKP"] as const;
 const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "bg-tkp" };
 
-/**
- * Signature: garis passing hidup di dalam bar — posisi passing grade ditandai
- * garis vertikal + label "passing N"; delta "di atas/di bawah passing"
- * menggantikan badge biner.
- */
 export default function ScoreBars({ scores }: { scores: ScoreData }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {KEYS.map((k) => {
         const raw = scores.raw[k] ?? 0;
         const max = scores.max[k] ?? 0;
@@ -32,28 +27,25 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
         const TrendIcon = pass ? TrendingUp : TrendingDown;
 
         return (
-          <Card key={k} size="sm">
-            <CardContent className="flex flex-col gap-3.5">
-              {/* Label + skor + delta — satu baris, rapat; wrap di mobile */}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className="text-sm font-semibold">{k}</span>
+          <Card key={k} className="rounded-xl border border-border bg-card p-5">
+            <CardContent className="flex flex-col gap-3.5 p-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-sm font-semibold text-foreground">{k}</span>
                   <span className="text-xs text-muted-foreground">· max {max}</span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="num text-lg font-semibold leading-none">{raw}</span>
-                  <Badge
-                    variant="secondary"
-                    className={`gap-1 ring-0 ${pass ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}
-                  >
-                    <TrendIcon className="size-3" aria-hidden />
-                    {delta} {pass ? "di atas" : "di bawah"} passing
-                  </Badge>
-                </div>
+                <Badge
+                  variant="secondary"
+                  className={`gap-1 ${pass ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}
+                >
+                  <TrendIcon className="size-3" aria-hidden />
+                  {pass ? "Lulus" : `${delta} di bawah`}
+                </Badge>
               </div>
 
-              {/* Bar skor dengan garis passing berlabel */}
-              <div className="relative pt-1 pb-0.5">
+              <div className="num text-2xl font-semibold text-foreground">{raw}</div>
+
+              <div className="relative pt-3 pb-1">
                 <div
                   className="relative h-2 w-full rounded-full bg-secondary"
                   role="meter"
@@ -66,20 +58,18 @@ export default function ScoreBars({ scores }: { scores: ScoreData }) {
                     className={`absolute inset-y-0 left-0 rounded-full ${SUBTES_BG[k]}`}
                     style={{ width: `${pct}%`, transition: "width 180ms cubic-bezier(0.23,1,0.32,1)" }}
                   />
-                  {/* GARIS PASSING */}
                   <div
-                    className="absolute -top-1 -bottom-1 w-0.5 -ml-px rounded-full bg-foreground"
+                    className="absolute -top-1 -bottom-1 -ml-px w-0.5 rounded-full bg-foreground"
                     style={{ left: `${passPct}%` }}
                     aria-hidden
                   />
                 </div>
-                {/* Label passing — menempel di atas garis, diklem agar tidak keluar kartu */}
                 <span
-                  className="absolute -top-2.5 -translate-x-1/2 text-[10px] font-medium tabular-nums text-muted-foreground"
+                  className="num absolute -top-1 -translate-x-1/2 text-[10px] font-medium text-muted-foreground"
                   style={{ left: `clamp(26px, ${passPct}%, calc(100% - 26px))` }}
                   aria-hidden
                 >
-                  passing {passing}
+                  ambang {passing}
                 </span>
               </div>
             </CardContent>

@@ -1,24 +1,56 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
 import { randomBytes } from "node:crypto";
 
+const PLAN_SET = new Set(["lite", "basic", "pro"]);
+
 export const GET = withAuth("ADMIN", async (req) => {
   const url = new URL(req.url);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
   const perPage = 10;
-  const total = await prisma.user.count({ where: { role: "PESERTA" } });
-  const users = await prisma.user.findMany({
-    where: { role: "PESERTA" },
-    orderBy: { createdAt: "desc" },
-    skip: (page - 1) * perPage,
-    take: perPage,
-    include: { packages: { include: { package: true } } },
-  });
+
+  const planParam = (url.searchParams.get("plan") ?? "all").toLowerCase();
+  const q = (url.searchParams.get("q") ?? "").trim();
+
+  const where: Prisma.UserWhereInput = { role: "PESERTA" };
+  if (q) {
+    where.OR = [{ name: { contains: q } }, { email: { contains: q } }];
+  }
+  if (planParam === "none") {
+    where.packages = { none: { active: true } };
+  } else if (PLAN_SET.has(planParam)) {
+    where.packages = { some: { active: true, package: { code: planParam } } };
+  }
+
+  const [total, users, allCount, liteCount, basicCount, proCount, noneCount] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      include: { packages: { include: { package: true } } },
+    }),
+    prisma.user.count({ where: { role: "PESERTA" } }),
+    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "lite" } } } } }),
+    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "basic" } } } } }),
+    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "pro" } } } } }),
+    prisma.user.count({ where: { role: "PESERTA", packages: { none: { active: true } } } }),
+  ]);
+
   return json({
     total,
     page,
     perPage,
+    counts: {
+      all: allCount,
+      lite: liteCount,
+      basic: basicCount,
+      pro: proCount,
+      none: noneCount,
+    },
     users: users.map((u) => ({
       id: u.id,
       email: u.email,
@@ -26,7 +58,13 @@ export const GET = withAuth("ADMIN", async (req) => {
       createdAt: u.createdAt,
       packages: u.packages
         .filter((p) => p.active)
-        .map((p) => ({ id: p.id, code: p.package.code, name: p.package.name, quotaRemaining: p.quotaRemaining, expiresAt: p.expiresAt })),
+        .map((p) => ({
+          id: p.id,
+          code: p.package.code,
+          name: p.package.name,
+          quotaRemaining: p.quotaRemaining,
+          expiresAt: p.expiresAt,
+        })),
     })),
   });
 });

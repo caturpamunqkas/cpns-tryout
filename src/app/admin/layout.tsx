@@ -17,13 +17,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <Shell
+      variant="admin"
       section="Admin"
       title="Panel Admin"
       user={{ name: user?.name ?? "Admin", role: "Administrator" }}
       links={[
         { href: "/admin", label: "Ringkasan", icon: "katalog" },
-        { href: "/admin/users", label: "Peserta", icon: "peserta" },
-        { href: "/admin/exams", label: "Tryout", icon: "tryout" },
+        { href: "/admin/users", label: "Akun & Kuota", icon: "peserta" },
+        { href: "/admin/exams", label: "Paket Tryout", icon: "tryout" },
         { href: "/admin/questions", label: "Bank Soal", icon: "soal" },
         { href: "/admin/guides", label: "Panduan PDF", icon: "panduan" },
       ]}

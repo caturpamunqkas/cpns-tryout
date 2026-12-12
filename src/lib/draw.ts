@@ -36,7 +36,7 @@ export async function drawAttemptQuestions(
   const result: DrawnQuestion[] = [];
   let order = 1;
   for (const subtes of SUBTES_ORDER) {
-    const key = subtes.toLowerCase() as keyof ExamConfig;
+    const key = subtes.toLowerCase() as Lowercase<Subtes>;
     const count = config[key].count;
     const pool = await tx.question.findMany({
       where: { subtes, active: true },

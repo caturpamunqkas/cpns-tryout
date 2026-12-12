@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
 import { GUIDES_DIR } from "@/lib/media";
@@ -11,13 +12,40 @@ export const GET = withAuth("ADMIN", async (req) => {
   const url = new URL(req.url);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
   const perPage = 10;
-  const total = await prisma.guideDoc.count();
-  const guides = await prisma.guideDoc.findMany({
-    orderBy: { uploadedAt: "desc" },
-    skip: (page - 1) * perPage,
-    take: perPage,
+
+  const visParam = (url.searchParams.get("visibility") ?? "ALL").toUpperCase();
+  const q = (url.searchParams.get("q") ?? "").trim();
+
+  const where: Prisma.GuideDocWhereInput = {};
+  if (visParam === "VISIBLE") where.visible = true;
+  else if (visParam === "HIDDEN") where.visible = false;
+  if (q) {
+    where.OR = [{ title: { contains: q } }, { filename: { contains: q } }];
+  }
+
+  const [total, guides, visibleCount, hiddenCount] = await Promise.all([
+    prisma.guideDoc.count({ where }),
+    prisma.guideDoc.findMany({
+      where,
+      orderBy: { uploadedAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    prisma.guideDoc.count({ where: { visible: true } }),
+    prisma.guideDoc.count({ where: { visible: false } }),
+  ]);
+
+  return json({
+    total,
+    page,
+    perPage,
+    counts: {
+      ALL: visibleCount + hiddenCount,
+      VISIBLE: visibleCount,
+      HIDDEN: hiddenCount,
+    },
+    guides,
   });
-  return json({ total, page, perPage, guides });
 });
 
 export const POST = withAuth("ADMIN", async (req) => {

@@ -12,7 +12,12 @@ export const PATCH = withAuth("ADMIN", async (req, { params }) => {
   if (typeof body?.title === "string" && body.title.trim()) data.title = body.title.trim();
   if (typeof body?.description === "string") data.description = body.description;
   if (typeof body?.published === "boolean") data.published = body.published;
-  if (body?.config && typeof body.config === "object") data.config = JSON.stringify(body.config);
+  if (body?.config && typeof body.config === "object") {
+    data.config = JSON.stringify(body.config);
+  } else if (typeof body?.strictMode === "boolean") {
+    const existingCfg = JSON.parse(exam.config) as Record<string, unknown>;
+    data.config = JSON.stringify({ ...existingCfg, strictMode: body.strictMode });
+  }
   // Event tryout: jendela waktu + kode akses (null = hapus)
   if ("opensAt" in body) data.opensAt = body.opensAt ? new Date(body.opensAt as string) : null;
   if ("closesAt" in body) data.closesAt = body.closesAt ? new Date(body.closesAt as string) : null;

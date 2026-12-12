@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Upload, Pencil, Trash2, Eye, EyeOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Download, Eye, EyeOff, Pencil, Search, Trash2, Upload } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/ui/pagination";
@@ -20,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface QRow {
   id: number;
@@ -34,7 +34,11 @@ interface QRow {
   discussionMd: string | null;
   active: boolean;
 }
-interface ImportResult { inserted: number; skipped: number; errors: { row: number; field: string; message: string }[] }
+interface ImportResult {
+  inserted: number;
+  skipped: number;
+  errors: { row: number; field: string; message: string }[];
+}
 
 const SUBTES_BADGE: Record<string, string> = {
   TWK: "bg-twk-soft text-twk",
@@ -45,11 +49,22 @@ const SUBTES_BADGE: Record<string, string> = {
 export default function AdminQuestionsClient() {
   const [questions, setQuestions] = useState<QRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState({ ALL: 0, TWK: 0, TIU: 0, TKP: 0, ACTIVE: 0, INACTIVE: 0 });
   const [page, setPage] = useState(1);
+  const [subtesFilter, setSubtesFilter] = useState<"ALL" | "TWK" | "TIU" | "TKP">("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Import CSV Modal
+  const [importOpen, setImportOpen] = useState(false);
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportResult | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // View / Edit / Delete
   const [editing, setEditing] = useState<QRow | null>(null);
   const [editCat, setEditCat] = useState("");
   const [editContent, setEditContent] = useState("");
@@ -57,14 +72,38 @@ export default function AdminQuestionsClient() {
   const [delErr, setDelErr] = useState<string | null>(null);
   const [viewing, setViewing] = useState<QRow | null>(null);
 
-  async function load(p = 1) {
-    const res = await fetch(`/api/admin/questions?page=${p}`);
-    const data = await res.json();
-    setQuestions(data.questions);
-    setTotal(data.total);
-    setPage(data.page);
-  }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (search === debouncedSearch) return;
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, debouncedSearch]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(page),
+      subtes: subtesFilter,
+      status: statusFilter,
+    });
+    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
+
+    fetch(`/api/admin/questions?${params.toString()}`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok || controller.signal.aborted) return;
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        setQuestions(data.questions);
+        setTotal(data.total);
+        if (data.counts) setCounts(data.counts);
+      })
+      .catch((err) => {
+        if (err?.name !== "AbortError") throw err;
+      });
+    return () => controller.abort();
+  }, [page, subtesFilter, statusFilter, debouncedSearch, reloadKey]);
 
   async function toggleActive(q: QRow) {
     await fetch(`/api/admin/questions/${q.id}`, {
@@ -72,7 +111,7 @@ export default function AdminQuestionsClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !q.active }),
     });
-    load(page);
+    setReloadKey((k) => k + 1);
   }
 
   async function saveEdit() {
@@ -83,16 +122,19 @@ export default function AdminQuestionsClient() {
       body: JSON.stringify({ category: editCat, contentMd: editContent }),
     });
     setEditing(null);
-    load(page);
+    setReloadKey((k) => k + 1);
   }
 
   async function doDelete() {
     if (!deleting) return;
     setDelErr(null);
     const res = await fetch(`/api/admin/questions/${deleting.id}`, { method: "DELETE" });
-    if (!res.ok) { setDelErr((await res.json()).error ?? "Gagal hapus"); return; }
+    if (!res.ok) {
+      setDelErr((await res.json()).error ?? "Gagal hapus");
+      return;
+    }
     setDeleting(null);
-    load(page);
+    setReloadKey((k) => k + 1);
   }
 
   async function doImport(e: React.FormEvent) {
@@ -106,63 +148,65 @@ export default function AdminQuestionsClient() {
     const res = await fetch("/api/admin/questions/import", { method: "POST", body: fd });
     setReport(await res.json());
     setBusy(false);
-    load(1);
+    setImportOpen(false);
+    setPage(1);
+    setReloadKey((k) => k + 1);
   }
 
   const perPage = 50;
   const pages = Math.max(1, Math.ceil(total / perPage));
 
   return (
-    <div className="max-w-5xl flex flex-col gap-5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-base font-semibold">
-          Bank Soal <span className="num ml-1 text-sm font-medium text-muted-foreground">{total}</span>
-        </h2>
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Bank Soal SKD (CSV &amp; Teks)</h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola soal TWK, TIU, TKP sesuai format CSV existing (mendukung gambar ZIP &amp; bobot TKP 1–5).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/templates/questions-template.csv"
+            download
+            className={buttonVariants({ variant: "outline", className: "h-10 gap-2 rounded-lg bg-card px-3.5 font-semibold" })}
+          >
+            <Download className="size-4" aria-hidden />
+            Template CSV
+          </a>
+          <Button
+            onClick={() => {
+              setReport(null);
+              setImportOpen(true);
+            }}
+            className="h-10 gap-2 rounded-lg px-4 font-semibold"
+          >
+            <Upload className="size-4" aria-hidden />
+            Import CSV + ZIP
+          </Button>
+        </div>
       </div>
 
-      <Card size="sm">
-        <CardContent className="flex flex-col gap-3">
-          <div className="text-sm font-semibold">Import CSV + ZIP gambar</div>
-          <form onSubmit={doImport} className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-3 items-end">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="csv" className="text-xs">CSV</Label>
-                <Input id="csv" type="file" accept=".csv" onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)} required className="h-10 pt-2" />
+      {report && (
+        <Card className="gap-0 rounded-xl border border-border bg-card p-4 ring-0">
+          <CardContent className="flex flex-col gap-3 p-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Badge className="num border-0 bg-ok-soft text-ok">Inserted {report.inserted}</Badge>
+                <Badge className="num border-0 bg-accent text-[#1D4ED8]">Skipped {report.skipped}</Badge>
+                <Badge className={cn("num border-0", report.errors.length ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok")}>
+                  Error {report.errors.length}
+                </Badge>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="zip" className="text-xs">ZIP gambar (opsional)</Label>
-                <Input id="zip" type="file" accept=".zip" onChange={(e) => setZipFile(e.target.files?.[0] ?? null)} className="h-10 pt-2" />
-              </div>
-              <Button type="submit" disabled={busy} className="h-10 gap-2">
-                <Upload className="size-4" aria-hidden />
-                {busy ? "Mengimport…" : "Import"}
+              <Button variant="ghost" size="xs" onClick={() => setReport(null)}>
+                Tutup Ringkasan
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Template:{" "}
-              <a href="/templates/questions-template.csv" download className="underline underline-offset-2 text-primary">
-                questions-template.csv
-              </a>{" "}
-              · gambar di-zip dengan nama file sesuai kolom images (dipisah ;)
-            </p>
-          </form>
-        </CardContent>
-      </Card>
-
-      {report && (
-        <Card size="sm">
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex gap-2 flex-wrap">
-              <Badge className="bg-ok-soft text-ok ring-0 num">Inserted {report.inserted}</Badge>
-              <Badge className="bg-accent text-accent-foreground ring-0 num">Skipped {report.skipped}</Badge>
-              <Badge className={`${report.errors.length ? "bg-danger-soft text-danger" : "bg-ok-soft text-ok"} ring-0 num`}>
-                Error {report.errors.length}
-              </Badge>
-            </div>
             {report.errors.length > 0 && (
-              <div className="max-h-64 overflow-auto rounded-md bg-secondary p-3 text-xs num">
+              <div className="num max-h-56 overflow-auto rounded-lg border border-border bg-background p-3 text-xs">
                 {report.errors.map((er, i) => (
-                  <div key={i} className="py-1 border-b border-border/70 last:border-0">
+                  <div key={i} className="border-b border-border py-1.5 last:border-0">
                     <span className="text-muted-foreground">baris {er.row}</span> · {er.field}: {er.message}
                   </div>
                 ))}
@@ -172,57 +216,194 @@ export default function AdminQuestionsClient() {
         </Card>
       )}
 
-      <Card className="py-0 overflow-hidden">
-        <CardContent className="p-0 overflow-x-auto">
+      {/* Filter Bar */}
+      <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0">
+        <CardContent className="flex flex-col gap-3 p-0 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "ALL", label: `Semua (${counts.ALL})` },
+                { id: "TWK", label: `TWK (${counts.TWK})` },
+                { id: "TIU", label: `TIU (${counts.TIU})` },
+                { id: "TKP", label: `TKP (${counts.TKP})` },
+              ] as const
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => {
+                  setSubtesFilter(sub.id);
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  subtesFilter === sub.id
+                    ? "border-[#93C5FD] bg-accent text-[#1D4ED8]"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {sub.label}
+              </button>
+            ))}
+
+            <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
+
+            {(
+              [
+                { id: "ALL", label: "Semua Status" },
+                { id: "ACTIVE", label: `Aktif (${counts.ACTIVE})` },
+                { id: "INACTIVE", label: `Nonaktif (${counts.INACTIVE})` },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(st.id);
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  statusFilter === st.id
+                    ? "border-[#93C5FD] bg-accent text-[#1D4ED8]"
+                    : "border-border bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full lg:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari isi soal / kode..."
+              className="h-9 rounded-lg border-border bg-background pl-9"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Tabel Bank Soal */}
+      <Card className="gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 ring-0">
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-20">Subtes</TableHead>
-                <TableHead className="w-36">Kategori</TableHead>
-                <TableHead>Soal</TableHead>
-                <TableHead className="w-16 text-center">Status</TableHead>
-                <TableHead className="w-28 text-right">Aksi</TableHead>
+                <TableHead className="w-[80px]">Kode</TableHead>
+                <TableHead className="w-[180px]">Kategori &amp; Sub</TableHead>
+                <TableHead className="min-w-[260px]">Cuplikan Soal</TableHead>
+                <TableHead className="w-[150px]">Skema Skor</TableHead>
+                <TableHead className="w-[115px]">Pembahasan</TableHead>
+                <TableHead className="w-[100px]">Status</TableHead>
+                <TableHead className="w-[155px] text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {questions.map((q) => (
-                <TableRow key={q.id}>
-                  <TableCell>
-                    <Badge className={`${SUBTES_BADGE[q.subtes] ?? "bg-secondary"} ring-0`}>{q.subtes}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className="ring-0">{q.category}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {q.contentMd.replace(/\n/g, " ").slice(0, 90)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="secondary" className={`ring-0 ${q.active ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}>
-                      {q.active ? "Aktif" : "Nonaktif"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon-sm" aria-label="Lihat detail" onClick={() => setViewing(q)}>
-                        <Eye className="size-4" aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label="Edit soal" onClick={() => { setEditing(q); setEditCat(q.category); setEditContent(q.contentMd); }}>
-                        <Pencil className="size-4" aria-hidden />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={q.active ? "Nonaktifkan" : "Aktifkan"} onClick={() => toggleActive(q)}>
-                        {q.active ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label="Hapus soal" className="text-danger hover:text-danger" onClick={() => { setDeleting(q); setDelErr(null); }}>
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {questions.map((q) => {
+                const snippet = q.contentMd.replace(/\s+/g, " ").trim();
+                const hasDiscussion = Boolean(q.discussionMd && q.discussionMd.trim().length > 0);
+                return (
+                  <TableRow key={q.id}>
+                    <TableCell className="num text-xs font-semibold whitespace-nowrap text-muted-foreground">
+                      #{q.id}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex max-w-[170px] flex-col gap-1">
+                        <Badge className={cn("w-fit border-0 font-semibold", SUBTES_BADGE[q.subtes] ?? "bg-secondary")}>
+                          {q.subtes}
+                        </Badge>
+                        <span className="truncate text-xs font-medium text-muted-foreground" title={q.category}>
+                          {q.category}
+                          {q.subcategory ? ` · ${q.subcategory}` : ""}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <p className="line-clamp-2 max-w-[420px] text-sm leading-snug text-foreground" title={snippet}>
+                        {snippet}
+                      </p>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {q.subtes === "TKP" ? "Skala Bobot 1–5" : `Kunci ${q.answerKey ?? "-"} (+5)`}
+                      </span>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "border-0 font-semibold",
+                          hasDiscussion ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"
+                        )}
+                      >
+                        {hasDiscussion ? "Lengkap" : "Draft"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "border-0 font-semibold",
+                          q.active ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"
+                        )}
+                      >
+                        {q.active ? "Aktif" : "Nonaktif"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-lg bg-card px-2.5 text-xs font-medium"
+                          onClick={() => setViewing(q)}
+                        >
+                          Detail
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Edit soal"
+                          onClick={() => {
+                            setEditing(q);
+                            setEditCat(q.category);
+                            setEditContent(q.contentMd);
+                          }}
+                        >
+                          <Pencil className="size-3.5" aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={q.active ? "Nonaktifkan" : "Aktifkan"}
+                          onClick={() => toggleActive(q)}
+                        >
+                          {q.active ? <EyeOff className="size-3.5" aria-hidden /> : <Eye className="size-3.5" aria-hidden />}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Hapus soal"
+                          className="text-danger hover:bg-danger-soft hover:text-danger"
+                          onClick={() => {
+                            setDeleting(q);
+                            setDelErr(null);
+                          }}
+                        >
+                          <Trash2 className="size-3.5" aria-hidden />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {questions.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                    Bank soal kosong. Import CSV pertama di form atas.
+                  <TableCell colSpan={7} className="py-12 text-left text-sm text-muted-foreground sm:text-center">
+                    Bank soal kosong atau tidak ada yang cocok. Klik Import CSV + ZIP untuk menambahkan soal.
                   </TableCell>
                 </TableRow>
               )}
@@ -231,27 +412,92 @@ export default function AdminQuestionsClient() {
         </CardContent>
       </Card>
 
-      {pages > 1 && (
-        <Pagination page={page} total={total} perPage={perPage} onPageChange={(p) => load(p)} />
-      )}
+      {pages > 1 && <Pagination page={page} total={total} perPage={perPage} onPageChange={(p) => setPage(p)} />}
+
+      {/* Modal Import CSV + ZIP */}
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold">Import Bank Soal via CSV</DialogTitle>
+            <DialogDescription>
+              Unggah file CSV sesuai format existing (+ ZIP gambar opsional jika ada gambar pada soal).
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={doImport} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-primary/60 bg-background p-5">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="csv" className="text-xs font-semibold">
+                  File CSV Soal (Wajib)
+                </Label>
+                <Input
+                  id="csv"
+                  type="file"
+                  accept=".csv"
+                  onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
+                  required
+                  className="h-10 bg-card pt-2"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="zip" className="text-xs font-semibold">
+                  File ZIP Gambar (Opsional)
+                </Label>
+                <Input
+                  id="zip"
+                  type="file"
+                  accept=".zip"
+                  onChange={(e) => setZipFile(e.target.files?.[0] ?? null)}
+                  className="h-10 bg-card pt-2"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5 rounded-xl border border-[#BFDBFE] bg-accent-tint p-3.5 text-xs text-[#1E3A8A]">
+              <div className="flex items-center justify-between gap-2 font-semibold">
+                <span>Format Kolom CSV Existing</span>
+                <a href="/templates/questions-template.csv" download className="underline">
+                  Download Template CSV
+                </a>
+              </div>
+              <span className="num text-[11px] leading-relaxed">
+                subtes, category, subcategory, content_md, images, option_a..option_e, answer_key, option_scores, discussion_md
+              </span>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setImportOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={busy} className="gap-1.5">
+                <Upload className="size-3.5" aria-hidden />
+                {busy ? "Mengimport…" : "Validasi & Import"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog lihat detail soal */}
       <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
               <DialogTitle className="text-sm font-semibold">Soal #{viewing?.id}</DialogTitle>
-              <Badge className={`${SUBTES_BADGE[viewing?.subtes ?? ""] ?? "bg-secondary"} ring-0`}>{viewing?.subtes}</Badge>
-              <Badge variant="secondary" className="ring-0">{viewing?.category}{viewing?.subcategory ? ` · ${viewing.subcategory}` : ""}</Badge>
+              <Badge className={cn("border-0", SUBTES_BADGE[viewing?.subtes ?? ""] ?? "bg-secondary")}>{viewing?.subtes}</Badge>
+              <Badge variant="secondary" className="border-0">
+                {viewing?.category}
+                {viewing?.subcategory ? ` · ${viewing.subcategory}` : ""}
+              </Badge>
             </div>
           </DialogHeader>
           <div className="flex flex-col gap-4 text-sm">
-            <div>
-              <Markdown content={viewing?.contentMd ?? ""} images={viewing?.images ?? []} />
-            </div>
+            <Markdown content={viewing?.contentMd ?? ""} images={viewing?.images ?? []} />
             <Separator />
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Pilihan Jawaban</div>
+              <div className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Pilihan Jawaban
+              </div>
               <div className="flex flex-col gap-1.5">
                 {(viewing?.options ?? []).map((o) => {
                   const isKey = viewing?.subtes === "TKP" ? false : viewing?.answerKey === o.key;
@@ -259,15 +505,17 @@ export default function AdminQuestionsClient() {
                   return (
                     <div
                       key={o.key}
-                      className={`flex items-center gap-2.5 rounded-md border px-3 py-2 ${
+                      className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 ${
                         isKey || score === 5 ? "border-ok bg-ok-soft/40" : "border-border"
                       }`}
                     >
-                      <span className="text-xs font-semibold text-muted-foreground shrink-0">{o.key}.</span>
-                      <span className="flex-1 min-w-0">{o.text}</span>
-                      {isKey && <Badge className="bg-ok-soft text-ok ring-0 shrink-0">Kunci</Badge>}
+                      <span className="shrink-0 text-xs font-semibold text-muted-foreground">{o.key}.</span>
+                      <span className="min-w-0 flex-1">{o.text}</span>
+                      {isKey && <Badge className="shrink-0 border-0 bg-ok-soft text-ok">Kunci</Badge>}
                       {viewing?.subtes === "TKP" && score != null && (
-                        <Badge variant="secondary" className="ring-0 num shrink-0">{score} poin</Badge>
+                        <Badge variant="secondary" className="num shrink-0 border-0">
+                          {score} poin
+                        </Badge>
                       )}
                     </div>
                   );
@@ -278,8 +526,10 @@ export default function AdminQuestionsClient() {
               <>
                 <Separator />
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Pembahasan</div>
-                  <div className="rounded-md bg-secondary p-3">
+                  <div className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Pembahasan
+                  </div>
+                  <div className="rounded-lg bg-background p-3">
                     <Markdown content={viewing.discussionMd} />
                   </div>
                 </div>
@@ -287,8 +537,19 @@ export default function AdminQuestionsClient() {
             )}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setViewing(null)}>Tutup</Button>
-            <Button onClick={() => { if (viewing) { setEditing(viewing); setEditCat(viewing.category); setEditContent(viewing.contentMd); } setViewing(null); }}>
+            <Button variant="outline" onClick={() => setViewing(null)}>
+              Tutup
+            </Button>
+            <Button
+              onClick={() => {
+                if (viewing) {
+                  setEditing(viewing);
+                  setEditCat(viewing.category);
+                  setEditContent(viewing.contentMd);
+                }
+                setViewing(null);
+              }}
+            >
               Edit
             </Button>
           </DialogFooter>
@@ -300,7 +561,7 @@ export default function AdminQuestionsClient() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Edit Soal #{editing?.id}</DialogTitle>
-            <DialogDescription className="text-xs num">
+            <DialogDescription className="num text-xs">
               {editing?.subtes} · aktifkan/nonaktifkan dari tabel
             </DialogDescription>
           </DialogHeader>
@@ -313,7 +574,7 @@ export default function AdminQuestionsClient() {
               <Label htmlFor="edit-content" className="text-xs">Soal (Markdown)</Label>
               <textarea
                 id="edit-content"
-                className="min-h-40 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="min-h-40 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
               />
@@ -331,7 +592,7 @@ export default function AdminQuestionsClient() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Hapus soal #{deleting?.id}?</DialogTitle>
-            <DialogDescription className="text-xs num">
+            <DialogDescription className="num text-xs">
               {delErr ?? "Soal akan dihapus permanen. Tidak bisa dibatalkan."}
             </DialogDescription>
           </DialogHeader>

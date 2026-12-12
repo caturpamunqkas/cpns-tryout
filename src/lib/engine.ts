@@ -4,7 +4,6 @@ import { SUBTES_ORDER } from "./config";
 import { drawAttemptQuestions } from "./draw";
 import { canStartAttempt, getActiveUserPackage, consumeQuota } from "./gating";
 import { scoreAttempt, type AttemptScore, type ScoreableQuestion } from "./scoring";
-import type { PrismaTx } from "./db";
 
 export class DeadlinePassedError extends Error {}
 export class SubtesOrderError extends Error {}
@@ -31,8 +30,8 @@ function parseState(attempt: { subtesState: string }): SubtesState[] {
   return JSON.parse(attempt.subtesState) as SubtesState[];
 }
 
-function cfgKey(subtes: Subtes): keyof ExamConfig {
-  return subtes.toLowerCase() as keyof ExamConfig;
+function cfgKey(subtes: Subtes): Lowercase<Subtes> {
+  return subtes.toLowerCase() as Lowercase<Subtes>;
 }
 
 export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now(), accessCode?: string) {
@@ -124,7 +123,7 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
   if (!attempt) throw new AttemptStateError("Attempt tidak ditemukan");
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
-  let state = parseState(attempt);
+  const state = parseState(attempt);
 
   // lazy timeout: deadline lewat -> DONE
   let changed = false;
@@ -175,6 +174,7 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
     attemptId,
     status: attempt.status,
     finished,
+    strictMode: Boolean(config.strictMode),
     activeSubtes,
     deadlineMs: state.find((s) => s.status === "ACTIVE")?.deadline ?? null,
     serverNow: now,
@@ -239,7 +239,7 @@ export async function finishAttempt(db: AnyDb, attemptId: number, now = Date.now
   if (!attempt) throw new AttemptStateError("Attempt tidak ditemukan");
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
-  let state = parseState(attempt);
+  const state = parseState(attempt);
   for (const s of state) {
     if (s.status === "ACTIVE") {
       const deadline = (s.enteredAt ?? now) + config[cfgKey(s.subtes)].durationMin * 60_000;
