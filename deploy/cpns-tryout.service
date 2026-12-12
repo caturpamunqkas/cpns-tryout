@@ -6,8 +6,9 @@ After=network.target
 Type=simple
 WorkingDirectory=/root/project/cpns-tryout
 Environment=NODE_ENV=production
+Environment=PATH=/root/.nvm/versions/node/v24.22.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 EnvironmentFile=/root/project/cpns-tryout/.env.production
-ExecStart=/usr/bin/npm run start -- -p 3450 -H 192.168.100.70
+ExecStart=/root/.nvm/versions/node/v24.22.0/bin/node /root/project/cpns-tryout/node_modules/next/dist/bin/next start -p 3450 -H 192.168.100.70
 Restart=on-failure
 RestartSec=3
 
