@@ -45,6 +45,8 @@ interface CallOpts {
   model: string;
   apiKeys: string[];
   prompt: string;
+  /** System instruction terpisah (aturan statis, tanpa data). */
+  system?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -53,7 +55,7 @@ interface CallOpts {
  * Return teks mentah dari bagian pertama response.
  */
 export async function callGemini(opts: CallOpts): Promise<string> {
-  const { model, apiKeys, prompt, fetchImpl } = opts;
+  const { model, apiKeys, prompt, system, fetchImpl } = opts;
   if (apiKeys.length === 0) throw new Error("Tidak ada API key Gemini. Tambahkan di Panel Admin → Integrasi AI.");
 
   const fetchFn = fetchImpl ?? fetch;
@@ -68,6 +70,7 @@ export async function callGemini(opts: CallOpts): Promise<string> {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
+          ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: "application/json" },
         }),

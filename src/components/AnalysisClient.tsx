@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw, Sparkles, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ interface Analysis {
   overview: string;
   categories: { name: string; level: string; note: string }[];
   recommendations: string[];
+  trend?: string;
 }
 
 const LEVEL_BADGE: Record<string, string> = {
@@ -101,6 +102,18 @@ export default function AnalysisClient() {
               {data?.overview}
             </CardContent>
           </Card>
+
+          {data?.trend && (
+            <Card className="rounded-xl border border-border bg-card p-5">
+              <CardContent className="flex flex-col gap-2 p-0">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                  <TrendingUp className="size-4 text-primary" aria-hidden />
+                  Perkembangan Antar Attempt
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">{data.trend}</p>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="flex flex-col gap-3 lg:col-span-7">

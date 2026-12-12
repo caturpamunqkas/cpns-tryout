@@ -28,3 +28,9 @@ See more: https://nextjs.org/docs/app/guides/local-development
  POST /api/auth/login 200 in 40ms (next.js: 0.7ms, application-code: 39ms)
 ○ Compiling /admin/ai ...
  GET /admin/ai 200 in 121ms (next.js: 9ms, application-code: 112ms)
+ GET /admin/users 200 in 84ms (next.js: 4ms, application-code: 79ms)
+ GET /api/admin/users?page=1&plan=all 200 in 32ms (next.js: 21ms, application-code: 11ms)
+ GET / 200 in 285ms (next.js: 0.9ms, application-code: 284ms)
+ GET /apple-touch-icon.png 404 in 483ms (next.js: 418ms, application-code: 65ms)
+ GET /apple-touch-icon-precomposed.png 404 in 491ms (next.js: 432ms, application-code: 59ms)
+ GET / 200 in 272ms (next.js: 0.8ms, application-code: 272ms)

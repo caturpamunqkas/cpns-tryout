@@ -63,17 +63,41 @@ describe("requestAnalysis", () => {
       { category: "Deret Angka", subtes: "TIU", attempts: 3, accuracy: 0.45, avgDurationMs: 42000, changeRate: 0.6 },
     ],
     overall: { totalAttempts: 3, avgFinal: 71.2 },
+    history: [
+      { attempt: 1, date: "2026-12-01", twk: 40, tiu: 45, tkp: 60, final: 245, lulusTwk: false, lulusTiu: false, lulusTkp: true, lulusFinal: false },
+      { attempt: 2, date: "2026-12-05", twk: 47, tiu: 53, tkp: 68, final: 271, lulusTwk: false, lulusTiu: false, lulusTkp: true, lulusFinal: false },
+    ],
   };
 
-  test("parse JSON dari stub fetch Gemini, lempar saat semua gagal", async () => {
-    const okFetch: typeof fetch = async () =>
-      new Response(
-        JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"overview":"x","categories":[],"recommendations":[]}' }] } }] }),
+  test("system prompt terkirim terpisah, tanpa data peserta; data hanya di user message", async () => {
+    let capturedBody: unknown = null;
+    const okFetch: typeof fetch = async (_url, init) => {
+      capturedBody = JSON.parse((init?.body as string) ?? "{}");
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"overview":"x","categories":[],"recommendations":[],"trend":"t"}' }] } }] }),
         { status: 200 },
       );
+    };
     const res = await requestAnalysis(summary, { apiKeys: ["k"], model: "m", fetchImpl: okFetch });
     expect(res.overview).toBe("x");
+    expect(res.trend).toBe("t");
 
+    // systemInstruction terpisah & berisi aturan larangan identitas
+    const sys = (capturedBody as { systemInstruction?: { parts?: { text?: string }[] } })?.systemInstruction?.parts?.[0]?.text ?? "";
+    expect(sys).toContain("Jangan pernah menyebut");
+    expect(sys).toContain("passing grade");
+    // user message berisi history untuk analisis antar attempt
+    const contents = (capturedBody as { contents?: { parts?: { text?: string }[] }[] })?.contents ?? [];
+    const userText = contents[0]?.parts?.[0]?.text ?? "";
+    expect(userText).toContain("history");
+    expect(userText).toContain('"attempt":2');
+    // user message tidak boleh mengandung data identitas
+    expect(userText).not.toContain("email");
+    expect(userText).not.toContain("userId");
+    expect(userText).not.toContain("name");
+  });
+
+  test("lempar error saat semua key gagal", async () => {
     const badFetch: typeof fetch = async () => new Response("err", { status: 500 });
     await expect(
       requestAnalysis(summary, { apiKeys: ["k"], model: "m", fetchImpl: badFetch }),
