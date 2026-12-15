@@ -28,11 +28,12 @@ export default function AnalysisClient() {
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  async function load(regenerate = false) {
     setLoading(true);
     setError(null);
     setLocked(false);
-    const res = await fetch("/api/me/analysis");
+    // Regenerasi memakai POST (bypass cache 30 menit + kena limit 3×/10 menit)
+    const res = await fetch("/api/me/analysis", regenerate ? { method: "POST" } : undefined);
     if (res.status === 403) {
       // Jangan redirect (bikin loop) — tampilkan status terkunci dengan penjelasan.
       setLocked(true);
@@ -81,7 +82,7 @@ export default function AnalysisClient() {
             Evaluasi otomatis berdasarkan akurasi jawaban dan durasi pengerjaan per kategori.
           </p>
         </div>
-        <Button variant="outline" size="sm" className="h-9 gap-2 bg-card" onClick={load} disabled={loading}>
+        <Button variant="outline" size="sm" className="h-9 gap-2 bg-card" onClick={() => load(true)} disabled={loading}>
           <RefreshCw className={loading ? "animate-spin" : ""} data-icon="inline-start" aria-hidden />
           Regenerasi Analisis
         </Button>
