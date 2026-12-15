@@ -50,17 +50,22 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
     };
   });
 
+  const passMap = {
+    TWK: (attempt.scoreTwk ?? 0) >= PASSING.TWK,
+    TIU: (attempt.scoreTiu ?? 0) >= PASSING.TIU,
+    TKP: (attempt.scoreTkp ?? 0) >= PASSING.TKP,
+  };
+
   const scores = {
     raw: { TWK: attempt.scoreTwk, TIU: attempt.scoreTiu, TKP: attempt.scoreTkp },
+    // Nilai kumulatif resmi SKD: jumlah poin mentah, maksimum 550.
+    cumulative: (attempt.scoreTwk ?? 0) + (attempt.scoreTiu ?? 0) + (attempt.scoreTkp ?? 0),
     final: attempt.scoreFinal,
     passing: PASSING,
     max: SUBTES_MAX,
     weights: WEIGHTS,
-    pass: {
-      TWK: (attempt.scoreTwk ?? 0) >= PASSING.TWK,
-      TIU: (attempt.scoreTiu ?? 0) >= PASSING.TIU,
-      TKP: (attempt.scoreTkp ?? 0) >= PASSING.TKP,
-    },
+    pass: passMap,
+    passedAll: passMap.TWK && passMap.TIU && passMap.TKP,
   };
 
   return json({

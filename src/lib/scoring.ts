@@ -9,6 +9,8 @@ export interface ScoreableQuestion {
 export interface AttemptScore {
   raw: Record<Subtes, number>;
   normalized: Record<Subtes, number>;
+  /** Nilai kumulatif resmi SKD = jumlah poin mentah (maks 550). */
+  cumulative: number;
   final: number;
   pass: Record<Subtes, boolean>;
   passedAll: boolean;
@@ -51,6 +53,7 @@ export function scoreAttempt(
   return {
     raw,
     normalized,
+    cumulative: raw.TWK + raw.TIU + raw.TKP,
     final: round1(finalExact),
     pass,
     passedAll: pass.TWK && pass.TIU && pass.TKP,

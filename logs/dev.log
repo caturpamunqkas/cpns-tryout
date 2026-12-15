@@ -21,3 +21,5 @@ See more: https://nextjs.org/docs/app/guides/local-development
  GET /admin 200 in 400ms (next.js: 8ms, application-code: 392ms)
  PUT /api/admin/settings/whatsapp 200 in 1183ms (next.js: 1.1ms, application-code: 1182ms)
  PUT /api/admin/settings/whatsapp 200 in 2.1s (next.js: 0.7ms, application-code: 2.1s)
+✓ Compiled in 3s
+✓ Compiled in 130ms

@@ -52,6 +52,8 @@ describe("scoreAttempt", () => {
     expect(s.normalized.TIU).toBeCloseTo(2.9, 1);
     expect(s.normalized.TKP).toBeCloseTo(4.0, 1);
     expect(s.final).toBeCloseTo(3.3, 1);
+    // Nilai kumulatif resmi = jumlah poin mentah (5 + 5 + 9)
+    expect(s.cumulative).toBe(19);
     expect(s.pass.TWK).toBe(false);
     expect(s.pass.TIU).toBe(false);
     expect(s.pass.TKP).toBe(false);

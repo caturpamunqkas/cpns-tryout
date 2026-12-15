@@ -158,7 +158,7 @@ export default async function AppHome({
         <Card className="rounded-xl border border-border bg-card p-5">
           <CardContent className="flex flex-col gap-2 p-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Skor SKD Terakhir</span>
+              <span className="text-xs font-medium text-muted-foreground">Nilai Kumulatif Terakhir</span>
               {latest && (
                 <Badge
                   variant="secondary"
@@ -179,7 +179,10 @@ export default async function AppHome({
               )}
             </div>
             <div className="num text-2xl font-semibold text-foreground">
-              {latest?.scoreFinal != null ? latest.scoreFinal : "—"}
+              {latest
+                ? `${(latest.scoreTwk ?? 0) + (latest.scoreTiu ?? 0) + (latest.scoreTkp ?? 0)}`
+                : "—"}
+              {latest && <span className="text-sm font-normal text-muted-foreground"> / 550</span>}
             </div>
             <span className="num text-xs text-muted-foreground">
               {latest

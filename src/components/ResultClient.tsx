@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SUBTES_MAX } from "@/lib/config";
 
 interface ResultData {
   attemptId: number;
@@ -25,10 +26,12 @@ interface ResultData {
   finishedAt: string;
   scores: {
     raw: Record<string, number | null>;
+    cumulative: number;
     final: number | null;
     passing: Record<string, number>;
     max: Record<string, number>;
     pass: Record<string, boolean>;
+    passedAll: boolean;
   };
   perQuestion: {
     order: number;
@@ -178,17 +181,29 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
         </div>
       </div>
 
-      {/* Ringkasan Nilai Akhir */}
-      <Card className="rounded-2xl border-0 bg-gradient-to-r from-[#0F172A] to-[#1E3A8A] p-6 text-white shadow-md">
+      {/* Ringkasan Nilai Kumulatif SKD (resmi: maks 550) */}
+      <Card className="rounded-2xl border-0 bg-[#0F172A] p-6 text-white shadow-md">
         <CardContent className="flex flex-wrap items-center justify-between gap-6 p-0">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-semibold tracking-wider text-[#93C5FD] uppercase">
-              Nilai Akhir · Bobot TWK 30 · TIU 40 · TKP 30
+              Nilai Kumulatif SKD · Maks 550
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="num text-4xl font-semibold">{data.scores.final ?? "—"}</span>
-              <span className="text-sm text-[#CBD5E1]">/ 100</span>
+              <span className="num text-4xl font-semibold">{data.scores.cumulative ?? "—"}</span>
+              <span className="text-sm text-[#CBD5E1]">/ 550</span>
             </div>
+            <span
+              className={`w-fit rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                data.scores.passedAll
+                  ? "bg-[#065F46] text-[#6EE7B7]"
+                  : "bg-[#78350F] text-[#FCD34D]"
+              }`}
+            >
+              {data.scores.passedAll ? "Memenuhi ambang batas SKD" : "Belum memenuhi ambang batas"}
+            </span>
+            <span className="text-[11px] leading-snug text-[#CBD5E1]">
+              Ambang umum: TWK 65 · TIU 80 · TKP 166 (ketiganya wajib). Kumulatif setara 311.
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -199,10 +214,12 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
                   key={k}
                   className="flex flex-col gap-0.5 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5"
                 >
-                  <span className="text-[11px] font-semibold text-[#CBD5E1]">{k}</span>
+                  <span className="text-[11px] font-semibold text-[#CBD5E1]">
+                    {k} · maks {SUBTES_MAX[k]}
+                  </span>
                   <span className="num text-lg font-semibold text-white">{data.scores.raw[k] ?? 0}</span>
                   <span className={`text-[11px] font-semibold ${pass ? "text-[#6EE7B7]" : "text-[#FCD34D]"}`}>
-                    {pass ? "Lulus" : `Ambang ${data.scores.passing[k]}`}
+                    {pass ? `Lulus ≥ ${data.scores.passing[k]}` : `Kurang dari ${data.scores.passing[k]}`}
                   </span>
                 </div>
               );

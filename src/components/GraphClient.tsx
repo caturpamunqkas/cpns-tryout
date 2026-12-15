@@ -51,7 +51,15 @@ export default function GraphClient() {
       const all = data.attempts as AttemptItem[];
       const finished = all.filter((a) => a.status === "FINISHED" && a.scoreFinal != null);
       setAttempts(finished);
-      setTrend(finished.slice(0, 12).reverse().map((a, i) => ({ label: `#${i + 1}`, score: a.scoreFinal ?? 0 })));
+      setTrend(
+        finished
+          .slice(0, 12)
+          .reverse()
+          .map((a, i) => ({
+            label: `#${i + 1}`,
+            score: (a.scoreTwk ?? 0) + (a.scoreTiu ?? 0) + (a.scoreTkp ?? 0),
+          }))
+      );
 
       const t = await fetch("/api/me/telemetry");
       if (t.ok) {
@@ -69,7 +77,7 @@ export default function GraphClient() {
     <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full">
       <div>
         <h1 className="text-xl font-semibold">Grafik Skor</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Tren skor akhir, perkembangan per subtes & akurasi per kategori.</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Tren nilai kumulatif SKD (maks 550), perkembangan per subtes & akurasi per kategori.</p>
       </div>
 
       {error && (
@@ -93,7 +101,7 @@ export default function GraphClient() {
       {/* Tren skor akhir */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold">Tren Nilai Akhir</CardTitle>
+          <CardTitle className="text-sm font-semibold">Tren Nilai Kumulatif</CardTitle>
         </CardHeader>
         <CardContent>
           {trend === null ? (
@@ -153,7 +161,10 @@ export default function GraphClient() {
                   <Badge className={`${SUBTES_BG.TWK} text-primary-foreground ring-0 num`}>TWK {a.scoreTwk ?? 0}</Badge>
                   <Badge className={`${SUBTES_BG.TIU} text-primary-foreground ring-0 num`}>TIU {a.scoreTiu ?? 0}</Badge>
                   <Badge className={`${SUBTES_BG.TKP} text-primary-foreground ring-0 num`}>TKP {a.scoreTkp ?? 0}</Badge>
-                  <span className="num text-lg font-semibold">{a.scoreFinal}</span>
+                  <span className="num text-lg font-semibold">
+                    {(a.scoreTwk ?? 0) + (a.scoreTiu ?? 0) + (a.scoreTkp ?? 0)}
+                    <span className="ml-1 text-[11px] font-normal text-muted-foreground">/550</span>
+                  </span>
                   <ArrowRight className="size-4 text-muted-foreground shrink-0" aria-hidden />
                 </div>
               </CardContent>
