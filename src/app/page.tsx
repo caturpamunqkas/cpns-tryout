@@ -8,6 +8,7 @@ import {
   Lightbulb,
   MessageSquare,
   Monitor,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -79,6 +80,9 @@ export default async function Home() {
             <Link href="#fitur" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Fitur
             </Link>
+            <Link href="#mode" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+              Mode Tryout
+            </Link>
             <Link href="#ai-analisis" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               AI Analisis
             </Link>
@@ -131,7 +135,7 @@ export default async function Home() {
           <Reveal className="flex flex-col gap-6 lg:col-span-6">
             <Badge variant="outline" className="h-8 gap-2 border-[#BFDBFE] bg-card px-3 text-xs font-semibold text-[#1D4ED8]">
               <Sparkles className="size-3.5 text-primary" aria-hidden />
-              Simulasi CAT SKD · Berbasis AI Analisis
+              Simulasi CAT SKD · 3 Mode: Kasual, Ketat, Resmi
             </Badge>
 
             <h1 className="text-[32px] leading-[1.15] font-semibold tracking-tight text-foreground sm:text-[42px]">
@@ -162,7 +166,7 @@ export default async function Home() {
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
-              {["CAT BKN 110 Soal", "Pembahasan Lengkap", "Akun via WhatsApp"].map((item) => (
+              {["CAT BKN 110 Soal", "Mode Resmi SKD 2026", "Pembahasan Lengkap"].map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5">
                   <span className="flex size-4 items-center justify-center rounded-full bg-ok-soft text-ok">
                     <Check className="size-2.5" aria-hidden />
@@ -366,10 +370,11 @@ export default async function Home() {
                   </span>
                   <div className="flex flex-col gap-1">
                     <h3 className="text-base font-semibold text-foreground">
-                      Simulasi CAT Realistis (110 Soal · Timer per Subtes)
+                      Simulasi CAT Realistis — 3 Mode: Kasual, Ketat, dan Resmi
                     </h3>
                     <p className="text-sm text-muted-foreground">
-                      Antarmuka tryout dirancang menyerupai CAT BKN agar Anda terbiasa dengan ritme ujian sesungguhnya.
+                      Antarmuka tryout dirancang menyerupai CAT BKN. Mode Resmi memakai aturan SKD 2026: 110 soal dalam
+                      satu blok 100 menit yang bebas dijawab urutan apa pun.
                     </p>
                   </div>
                 </div>
@@ -386,6 +391,114 @@ export default async function Home() {
                 </div>
               </CardContent>
             </Card>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── 3 Mode Tryout ────────────────────────────── */}
+      <section id="mode" className="bg-background py-16">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 sm:px-6">
+          <Reveal className="flex flex-col gap-2">
+            <span className="text-xs font-semibold tracking-wider text-primary uppercase">Tiga Mode Tryout</span>
+            <h2 className="max-w-[36ch] text-2xl font-semibold text-foreground sm:text-3xl">
+              Pilih Suasana Ujian Sesuai Tahap Latihanmu — Kasual, Ketat, atau Resmi
+            </h2>
+            <p className="max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
+              Setiap tryout punya mode sendiri. Mulai dari latihan santai untuk membangun kebiasaan, simulasi
+              pengawasan penuh, sampai mode Resmi yang mengikuti aturan SKD terbaru.
+            </p>
+          </Reveal>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[
+              {
+                key: "Kasual",
+                tag: "Untuk Latihan Harian",
+                Icon: Clock,
+                accent: "bg-accent text-primary",
+                tagCls: "bg-accent text-[#1D4ED8]",
+                desc: "Fokus pada pemahaman materi tanpa tekanan pengawasan. Cocok untuk membangun ritme belajar.",
+                points: [
+                  "Timer per subtes, urutan TWK → TIU → TKP",
+                  "Pengawasan ringan: anti-copy & catatan pindah tab",
+                  "Tidak ada auto-selesai saat pindah tab",
+                ],
+                highlight: false,
+              },
+              {
+                key: "Ketat",
+                tag: "Simulasi Pengawasan",
+                Icon: ShieldAlert,
+                accent: "bg-danger-soft text-danger",
+                tagCls: "bg-danger-soft text-danger",
+                desc: "Latih ketenangan di bawah pengawasan ketat, seperti kondisi ruang ujian sesungguhnya.",
+                points: [
+                  "Aturan waktu & urutan sama dengan mode Kasual",
+                  "Wajib layar penuh (fullscreen) selama ujian",
+                  "Pelanggaran ke-3 (pindah tab/keluar layar) = ujian otomatis selesai",
+                ],
+                highlight: false,
+              },
+              {
+                key: "Resmi",
+                tag: "Sesuai SKD 2026",
+                Icon: ShieldCheck,
+                accent: "bg-[#0F172A] text-white",
+                tagCls: "bg-[#0F172A] text-white",
+                desc: "Meniru aturan Seleksi Kompetensi Dasar terbaru: satu blok waktu untuk 110 soal yang bebas dijawab urutan apa pun.",
+                points: [
+                  "110 soal (TWK 30 · TIU 35 · TKP 45), total 100 menit satu blok",
+                  "Semua soal terbuka sejak awal — bebas lompat & meninjau ulang",
+                  "Nilai kumulatif maks 550, ambang TWK 65 · TIU 80 · TKP 166",
+                  "Pengawasan ketat & jawaban otomatis dikumpulkan saat waktu habis",
+                ],
+                highlight: true,
+              },
+            ].map((m, idx) => {
+              const Icon = m.Icon;
+              return (
+                <Reveal key={m.key} delay={idx * 60}>
+                  <Card
+                    className={
+                      m.highlight
+                        ? "relative h-full rounded-2xl border-2 border-[#0F172A] bg-card p-6 shadow-sm"
+                        : "h-full rounded-2xl border border-border bg-card p-6 shadow-xs"
+                    }
+                  >
+                    <CardContent className="flex h-full flex-col gap-4 p-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`flex size-10 items-center justify-center rounded-xl ${m.accent}`}>
+                          <Icon className="size-5" aria-hidden />
+                        </span>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${m.tagCls}`}>{m.tag}</span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                          Mode
+                        </span>
+                        <h3 className="text-xl font-semibold text-foreground">{m.key}</h3>
+                      </div>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{m.desc}</p>
+                      <ul className="flex flex-1 flex-col gap-2">
+                        {m.points.map((pt) => (
+                          <li key={pt} className="flex items-start gap-2 text-xs leading-relaxed text-foreground">
+                            <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          <Reveal>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Mode ditentukan oleh admin saat membuat tryout — kamu cukup memilih tryout yang tersedia di dashboard
+              dan melihat label modenya sebelum mulai.
+            </p>
           </Reveal>
         </div>
       </section>

@@ -14,12 +14,20 @@ const FAQS = [
     a: "Klik tombol Hubungi via WhatsApp di paket yang Anda pilih. Admin kami akan membantu konfirmasi dan membuatkan akun login secara manual untuk Anda.",
   },
   {
+    q: "Ada berapa mode tryout dan apa bedanya?",
+    a: "Tiga mode: Kasual (timer per subtes berurutan, pengawasan ringan, cocok untuk latihan harian), Ketat (sama seperti Kasual tetapi wajib layar penuh dan ujian otomatis selesai pada pelanggaran ke-3), dan Resmi (aturan SKD terbaru: 110 soal dalam satu blok 100 menit, semua subtes bebas dijawab dan ditinjau ulang, nilai kumulatif maks 550).",
+  },
+  {
+    q: "Evaluasi kelemahan saya dengan AI — apakah data pribadi saya dikirim?",
+    a: "Tidak. AI hanya menerima ringkasan agregat anonim (pola waktu, akurasi per kategori, dan riwayat tryout) tanpa nama, email, atau identitas lainnya.",
+  },
+  {
     q: "Bagaimana cara kerja AI Analisis membaca kelemahan saya?",
     a: "Selama tryout berlangsung, sistem mencatat waktu pengerjaan di setiap nomor soal. Setelah selesai, AI memetakan sub-materi yang terlalu lambat atau akurasinya rendah lalu memberi saran perbaikan spesifik.",
   },
   {
     q: "Apakah kisi-kisi TWK, TIU, dan TKP mengikuti standar CAT BKN?",
-    a: "Ya, simulasi mengikuti komposisi resmi SKD (30 TWK ambang 65, 35 TIU ambang 80, 45 TKP ambang 166) dengan timer per subtes seperti ujian CAT sesungguhnya.",
+    a: "Ya, simulasi mengikuti komposisi resmi SKD (30 TWK ambang 65, 35 TIU ambang 80, 45 TKP ambang 166) dengan nilai kumulatif maksimum 550. Mode Resmi menjalankannya dalam satu blok 100 menit sesuai KepmenPANRB 674/2026.",
   },
 ];
 
