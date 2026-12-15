@@ -50,9 +50,15 @@ export async function POST(req: Request) {
   rateLimitReset(`login:t:${email}`); // login sukses: reset hitungan email tsb
   const token = await createSession({ id: user.id, role: user.role });
   const res = NextResponse.json({ ok: true, role: user.role, redirect: user.role === "ADMIN" ? "/admin" : "/app" });
+
+  // Secure hanya bila benar-benar HTTPS — di LAN HTTP memasang Secure membuat
+  // browser tidak mengirim cookie -> login tampak berhasil tapi terus ter-redirect.
+  const isHttps =
+    req.headers.get("x-forwarded-proto") === "https" || new URL(req.url).protocol === "https:";
+
   res.headers.set(
     "Set-Cookie",
-    `session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`
+    `session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${7 * 24 * 3600}${isHttps ? "; Secure" : ""}`
   );
   return res;
 }
