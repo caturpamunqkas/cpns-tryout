@@ -59,7 +59,7 @@ export const POST = withAuth("ADMIN", async (req) => {
   const expiresAt = typeof body?.expiresAt === "string" && body.expiresAt ? new Date(body.expiresAt) : null;
   const quotaBonus = body?.quotaBonus == null || body?.quotaBonus === "" ? null : Math.floor(Number(body.quotaBonus));
 
-  if (!["lite", "basic", "pro"].includes(packageCode)) return err("packageCode harus lite/basic/pro", 400);
+  if (!packageCode) return err("Pilih paket terlebih dahulu", 400);
   if (!Number.isInteger(count) || count < 1 || count > 100) return err("count harus 1–100", 400);
   if (quotaBonus != null && (!Number.isInteger(quotaBonus) || quotaBonus < 0)) return err("quotaBonus tidak valid", 400);
   const pkg = await prisma.package.findUnique({ where: { code: packageCode } });

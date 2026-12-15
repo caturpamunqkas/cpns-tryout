@@ -11,7 +11,7 @@ export const POST = withAuth("ADMIN", async (req, { params }) => {
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) return err("User tidak ditemukan", 404);
   const pkg = await prisma.package.findUnique({ where: { code: packageCode } });
-  if (!pkg) return err("Paket tidak dikenal (lite/basic/pro)", 400);
+  if (!pkg) return err("Paket tidak dikenal. Periksa daftar paket di menu Paket & Harga.", 400);
 
   // Paket beda -> buat UserPackage baru (ganti packageId), jangan stack ke paket lama
   // agar fitur (dari packageId) mengikuti paket terbaru, bukan paket aktivasi pertama.

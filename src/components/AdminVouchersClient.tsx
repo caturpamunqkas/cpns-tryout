@@ -32,7 +32,8 @@ interface VoucherRow {
 export default function AdminVouchersClient() {
   const [vouchers, setVouchers] = useState<VoucherRow[]>([]);
   const [open, setOpen] = useState(false);
-  const [packageCode, setPackageCode] = useState("basic");
+  const [pkgOptions, setPkgOptions] = useState<{ code: string; name: string; quota: number }[]>([]);
+  const [packageCode, setPackageCode] = useState("");
   const [count, setCount] = useState(5);
   const [quotaBonus, setQuotaBonus] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
@@ -45,7 +46,21 @@ export default function AdminVouchersClient() {
     const res = await fetch("/api/admin/vouchers");
     if (res.ok) setVouchers((await res.json()).vouchers);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    // Opsi paket diambil dari master paket agar paket baru admin langsung tersedia.
+    fetch("/api/admin/packages")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.packages) return;
+        const opts = (d.packages as { code: string; name: string; quota: number; active: boolean }[])
+          .filter((p) => p.active)
+          .map((p) => ({ code: p.code, name: p.name, quota: p.quota }));
+        setPkgOptions(opts);
+        setPackageCode((prev) => prev || opts[0]?.code || "");
+      })
+      .catch(() => {});
+  }, []);
 
   async function generate(e: React.FormEvent) {
     e.preventDefault();
@@ -200,9 +215,12 @@ export default function AdminVouchersClient() {
                 onChange={(e) => setPackageCode(e.target.value)}
                 className="h-10 rounded-lg border border-border bg-background px-3 text-sm"
               >
-                <option value="lite">Lite</option>
-                <option value="basic">Basic</option>
-                <option value="pro">Pro</option>
+                {pkgOptions.length === 0 && <option value="">Memuat paket…</option>}
+                {pkgOptions.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {p.name} ({p.quota}x)
+                  </option>
+                ))}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">

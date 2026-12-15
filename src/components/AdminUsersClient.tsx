@@ -28,26 +28,27 @@ interface UserRow {
   packages: { id: number; code: string; name: string; quotaRemaining: number; expiresAt: string | null }[];
 }
 
-const PACKAGES = [
-  { code: "lite", label: "Lite", quota: 10 },
-  { code: "basic", label: "Basic", quota: 20 },
-  { code: "pro", label: "Pro", quota: 50 },
-];
+interface PkgOpt {
+  code: string;
+  name: string;
+  quota: number;
+}
 
-const PACKAGE_BADGE: Record<string, string> = {
-  lite: "bg-accent text-[#1D4ED8]",
-  basic: "bg-secondary text-foreground",
-  pro: "bg-ok-soft text-ok",
-};
+const PACKAGE_BADGE_CLASSES = ["bg-accent text-[#1D4ED8]", "bg-secondary text-foreground", "bg-ok-soft text-ok"];
 
 export default function AdminUsersClient() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState({ all: 0, lite: 0, basic: 0, pro: 0, none: 0 });
+  const [packages, setPackages] = useState<PkgOpt[]>([]);
+  const [counts, setCounts] = useState<{ all: number; none: number; byCode: Record<string, number> }>({
+    all: 0,
+    none: 0,
+    byCode: {},
+  });
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [planFilter, setPlanFilter] = useState<"all" | "lite" | "basic" | "pro" | "none">("all");
+  const [planFilter, setPlanFilter] = useState<string>("all");
   const [reloadKey, setReloadKey] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -56,7 +57,7 @@ export default function AdminUsersClient() {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [initialPkg, setInitialPkg] = useState<string>("lite");
+  const [initialPkg, setInitialPkg] = useState<string>("");
   const [creating, setCreating] = useState(false);
   const [createdCreds, setCreatedCreds] = useState<{ name: string; email: string; tempPassword: string; pkgCode: string } | null>(null);
 
@@ -94,6 +95,10 @@ export default function AdminUsersClient() {
         setUsers(data.users);
         setTotal(data.total);
         if (data.counts) setCounts(data.counts);
+        if (data.packages) {
+          setPackages(data.packages);
+          setInitialPkg((prev) => prev || data.packages[0]?.code || "");
+        }
       })
       .catch((err) => {
         if (err?.name !== "AbortError") throw err;
@@ -204,7 +209,7 @@ export default function AdminUsersClient() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Manajemen Akun &amp; Kuota Peserta</h1>
           <p className="text-sm text-muted-foreground">
-            Generate akun manual dan atur kuota tryout pembeli paket Lite, Basic, dan Pro via WhatsApp.
+            Generate akun manual dan atur kuota tryout pembeli paket via WhatsApp.
           </p>
         </div>
         <Button
@@ -219,7 +224,7 @@ export default function AdminUsersClient() {
         </Button>
       </div>
 
-      {/* 4 Kartu KPI */}
+      {/* KPI: total + satu kartu per paket aktif */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0 sm:px-5 sm:py-4">
           <CardContent className="flex flex-col gap-1.5 p-0">
@@ -233,32 +238,19 @@ export default function AdminUsersClient() {
             <span className="text-xs text-muted-foreground">Terdaftar di database</span>
           </CardContent>
         </Card>
-        <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0 sm:px-5 sm:py-4">
-          <CardContent className="flex flex-col gap-1.5 p-0">
-            <span className="text-xs font-medium text-muted-foreground">Lite (10x)</span>
-            <span className="num text-2xl font-bold tracking-tight text-foreground">{counts.lite}</span>
-            <span className="text-xs text-muted-foreground">Akun paket aktif</span>
-          </CardContent>
-        </Card>
-        <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0 sm:px-5 sm:py-4">
-          <CardContent className="flex flex-col gap-1.5 p-0">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Basic (20x)</span>
-              <Badge variant="secondary" className="shrink-0 border-0 bg-accent text-[11px] font-semibold text-[#1D4ED8]">
-                Populer
-              </Badge>
-            </div>
-            <span className="num text-2xl font-bold tracking-tight text-foreground">{counts.basic}</span>
-            <span className="text-xs text-muted-foreground">Akun paket aktif</span>
-          </CardContent>
-        </Card>
-        <Card className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0 sm:px-5 sm:py-4">
-          <CardContent className="flex flex-col gap-1.5 p-0">
-            <span className="text-xs font-medium text-muted-foreground">Pro (50x)</span>
-            <span className="num text-2xl font-bold tracking-tight text-foreground">{counts.pro}</span>
-            <span className="text-xs text-muted-foreground">AI Analisis aktif</span>
-          </CardContent>
-        </Card>
+        {packages.map((p) => (
+          <Card key={p.code} className="gap-0 rounded-xl border border-border bg-card px-4 py-3.5 ring-0 sm:px-5 sm:py-4">
+            <CardContent className="flex flex-col gap-1.5 p-0">
+              <span className="truncate text-xs font-medium text-muted-foreground">
+                {p.name} ({p.quota}x)
+              </span>
+              <span className="num text-2xl font-bold tracking-tight text-foreground">
+                {counts.byCode[p.code] ?? 0}
+              </span>
+              <span className="text-xs text-muted-foreground">Akun paket aktif</span>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {msg && (
@@ -281,15 +273,11 @@ export default function AdminUsersClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: "all", label: `Semua (${counts.all})` },
-                { id: "lite", label: `Lite 10x (${counts.lite})` },
-                { id: "basic", label: `Basic 20x (${counts.basic})` },
-                { id: "pro", label: `Pro 50x (${counts.pro})` },
-                { id: "none", label: `Belum Aktif (${counts.none})` },
-              ] as const
-            ).map((f) => (
+            {[
+              { id: "all", label: `Semua (${counts.all})` },
+              ...packages.map((p) => ({ id: p.code, label: `${p.name} (${counts.byCode[p.code] ?? 0})` })),
+              { id: "none", label: `Belum Aktif (${counts.none})` },
+            ].map((f) => (
               <button
                 key={f.id}
                 type="button"
@@ -327,7 +315,8 @@ export default function AdminUsersClient() {
             <TableBody>
               {users.map((u) => {
                 const pkg = u.packages[0];
-                const pkgMeta = PACKAGES.find((p) => p.code === pkg?.code);
+                const pkgIdx = packages.findIndex((p) => p.code === pkg?.code);
+                const pkgMeta = packages[pkgIdx];
                 const maxQ = pkgMeta ? Math.max(pkgMeta.quota, pkg?.quotaRemaining ?? 0) : pkg?.quotaRemaining ?? 0;
                 const pct = maxQ > 0 && pkg ? Math.min(100, Math.round((pkg.quotaRemaining / maxQ) * 100)) : 0;
                 const isExhausted = Boolean(pkg && pkg.quotaRemaining <= 0);
@@ -345,7 +334,7 @@ export default function AdminUsersClient() {
                       {pkg ? (
                         <Badge
                           variant="secondary"
-                          className={cn("border-0 font-semibold", PACKAGE_BADGE[pkg.code] ?? "bg-accent text-[#1D4ED8]")}
+                          className={cn("border-0 font-semibold", PACKAGE_BADGE_CLASSES[pkgIdx >= 0 ? pkgIdx % PACKAGE_BADGE_CLASSES.length : 0])}
                         >
                           {pkg.name} · {maxQ}x
                         </Badge>
@@ -511,7 +500,7 @@ export default function AdminUsersClient() {
               <div className="flex flex-col gap-2">
                 <Label>Pilih Kuota Paket Awal</Label>
                 <div className="grid grid-cols-3 gap-2">
-                  {PACKAGES.map((p) => {
+                  {packages.map((p) => {
                     const active = initialPkg === p.code;
                     return (
                       <button
@@ -524,7 +513,7 @@ export default function AdminUsersClient() {
                         )}
                       >
                         <span className={cn("text-xs font-semibold", active ? "text-[#1D4ED8]" : "text-foreground")}>
-                          {p.label}
+                          {p.name}
                         </span>
                         <span className="num text-sm font-semibold text-foreground">{p.quota}x Tryout</span>
                       </button>
@@ -555,14 +544,14 @@ export default function AdminUsersClient() {
             <DialogDescription className="num text-xs">{activate?.email}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            {PACKAGES.map((p) => (
+            {packages.map((p) => (
               <Button
                 key={p.code}
                 variant="outline"
                 onClick={() => doActivate(p.code)}
                 className="h-10 justify-between px-4 font-medium"
               >
-                <span>{p.label}</span>
+                <span>{p.name}</span>
                 <span className="num text-xs text-muted-foreground">+{p.quota} tryout</span>
               </Button>
             ))}

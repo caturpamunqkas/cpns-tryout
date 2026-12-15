@@ -27,10 +27,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       links={[
         { href: "/admin", label: "Ringkasan", icon: "katalog" },
         { href: "/admin/users", label: "Akun & Kuota", icon: "peserta" },
-        { href: "/admin/exams", label: "Paket Tryout", icon: "tryout" },
+        { href: "/admin/exams", label: "Tryout", icon: "tryout" },
         { href: "/admin/questions", label: "Bank Soal", icon: "soal" },
         { href: "/admin/guides", label: "Panduan PDF", icon: "panduan" },
         { href: "/admin/vouchers", label: "Voucher", icon: "voucher" },
+        { href: "/admin/packages", label: "Paket & Harga", icon: "paket" },
         { href: "/admin/ai", label: "Integrasi AI", icon: "analisis" },
         { href: "/admin/settings", label: "Pengaturan", icon: "pengaturan" },
       ]}

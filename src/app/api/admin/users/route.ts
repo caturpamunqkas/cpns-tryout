@@ -4,8 +4,6 @@ import { json, err, withAuth } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
 import { randomBytes } from "node:crypto";
 
-const PLAN_SET = new Set(["lite", "basic", "pro"]);
-
 export const GET = withAuth("ADMIN", async (req) => {
   const url = new URL(req.url);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
@@ -14,17 +12,24 @@ export const GET = withAuth("ADMIN", async (req) => {
   const planParam = (url.searchParams.get("plan") ?? "all").toLowerCase();
   const q = (url.searchParams.get("q") ?? "").trim();
 
+  // Master paket dinamis (diatur admin di /admin/packages).
+  const allPackages = await prisma.package.findMany({
+    orderBy: [{ sortOrder: "asc" }, { quota: "asc" }, { id: "asc" }],
+    select: { code: true, name: true, quota: true, active: true },
+  });
+  const activePackages = allPackages.filter((p) => p.active);
+
   const where: Prisma.UserWhereInput = { role: "PESERTA" };
   if (q) {
     where.OR = [{ name: { contains: q } }, { email: { contains: q } }];
   }
   if (planParam === "none") {
     where.packages = { none: { active: true } };
-  } else if (PLAN_SET.has(planParam)) {
+  } else if (planParam !== "all") {
     where.packages = { some: { active: true, package: { code: planParam } } };
   }
 
-  const [total, users, allCount, liteCount, basicCount, proCount, noneCount] = await Promise.all([
+  const [total, users, allCount, noneCount, ...pkgCounts] = await Promise.all([
     prisma.user.count({ where }),
     prisma.user.findMany({
       where,
@@ -34,11 +39,18 @@ export const GET = withAuth("ADMIN", async (req) => {
       include: { packages: { include: { package: true } } },
     }),
     prisma.user.count({ where: { role: "PESERTA" } }),
-    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "lite" } } } } }),
-    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "basic" } } } } }),
-    prisma.user.count({ where: { role: "PESERTA", packages: { some: { active: true, package: { code: "pro" } } } } }),
     prisma.user.count({ where: { role: "PESERTA", packages: { none: { active: true } } } }),
+    ...activePackages.map((p) =>
+      prisma.user.count({
+        where: { role: "PESERTA", packages: { some: { active: true, package: { code: p.code } } } },
+      })
+    ),
   ]);
+
+  const byCode: Record<string, number> = {};
+  activePackages.forEach((p, i) => {
+    byCode[p.code] = pkgCounts[i] ?? 0;
+  });
 
   return json({
     total,
@@ -46,11 +58,10 @@ export const GET = withAuth("ADMIN", async (req) => {
     perPage,
     counts: {
       all: allCount,
-      lite: liteCount,
-      basic: basicCount,
-      pro: proCount,
       none: noneCount,
+      byCode,
     },
+    packages: activePackages,
     users: users.map((u) => ({
       id: u.id,
       email: u.email,

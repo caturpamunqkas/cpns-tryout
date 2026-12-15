@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { PACKAGE_FEATURES } from "@/lib/config";
+import { formatRupiah } from "@/lib/format";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,40 +32,64 @@ const FEATURE_LABEL: Record<string, string> = {
   ai_analysis: "AI Analisis waktu & saran belajar",
 };
 
-const PACKAGE_NAME: Record<string, string> = { lite: "Lite", basic: "Basic", pro: "Pro" };
-
 export const instant = false;
 
 export default async function Home() {
-  let packages: { code: string; name: string; quota: number }[] = [];
+  interface LandingPackage {
+    code: string;
+    name: string;
+    quota: number;
+    price: number;
+    durationDays: number | null;
+    tagline: string | null;
+    highlights: string[];
+    badge: string | null;
+    features: string[];
+  }
+  const FALLBACK_PACKAGES: LandingPackage[] = [
+    { code: "lite", name: "Lite", quota: 10, price: 0, durationDays: null, tagline: null, highlights: [], badge: null, features: PACKAGE_FEATURES.lite },
+    { code: "basic", name: "Basic", quota: 20, price: 0, durationDays: null, tagline: null, highlights: [], badge: null, features: PACKAGE_FEATURES.basic },
+    { code: "pro", name: "Pro", quota: 50, price: 0, durationDays: null, tagline: null, highlights: [], badge: null, features: PACKAGE_FEATURES.pro },
+  ];
+  let packages: LandingPackage[] = [];
   try {
-    packages = await prisma.package.findMany({
-      orderBy: { quota: "asc" },
-      select: { code: true, name: true, quota: true },
+    const rows = await prisma.package.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { quota: "asc" }, { id: "asc" }],
+      select: {
+        code: true,
+        name: true,
+        quota: true,
+        price: true,
+        durationDays: true,
+        tagline: true,
+        highlights: true,
+        badge: true,
+        features: true,
+      },
     });
+    packages = rows.map((p) => ({
+      code: p.code,
+      name: p.name,
+      quota: p.quota,
+      price: p.price,
+      durationDays: p.durationDays,
+      tagline: p.tagline,
+      highlights: JSON.parse(p.highlights || "[]") as string[],
+      badge: p.badge,
+      features: (JSON.parse(p.features || "[]") as string[]).length ? (JSON.parse(p.features) as string[]) : (PACKAGE_FEATURES[p.code] ?? []),
+    }));
   } catch {
-    packages = [
-      { code: "lite", name: "Lite", quota: 10 },
-      { code: "basic", name: "Basic", quota: 20 },
-      { code: "pro", name: "Pro", quota: 50 },
-    ];
+    packages = FALLBACK_PACKAGES;
   }
-
-  if (packages.length === 0) {
-    packages = [
-      { code: "lite", name: "Lite", quota: 10 },
-      { code: "basic", name: "Basic", quota: 20 },
-      { code: "pro", name: "Pro", quota: 50 },
-    ];
-  }
+  if (packages.length === 0) packages = FALLBACK_PACKAGES;
 
   const featureOrder = PACKAGE_FEATURES.pro;
   const waGeneral = await getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin tanya paket tryout CPNS.");
   // Precompute link per paket (server component tidak bisa await di dalam map).
   const waByCode: Record<string, string> = {};
   for (const p of packages) {
-    const title = PACKAGE_NAME[p.code] ?? p.name;
-    waByCode[p.code] = await getWhatsAppUrl(`Halo Admin LulusCPNS, saya ingin pesan Paket ${title} (${p.quota}x Tryout).`);
+    waByCode[p.code] = await getWhatsAppUrl(`Halo Admin LulusCPNS, saya ingin pesan ${p.name} (${p.quota}x Tryout).`);
   }
 
   return (
@@ -599,9 +624,9 @@ export default async function Home() {
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {packages.map((p, idx) => {
-              const title = PACKAGE_NAME[p.code] ?? p.name;
-              const isPopular = p.code === "pro" || (packages.length === 3 && idx === 1 && !packages.some((x) => x.code === "pro"));
-              const included = PACKAGE_FEATURES[p.code] ?? [];
+              const title = p.name;
+              const isPopular = Boolean(p.badge);
+              const included = p.features ?? [];
               const waUrl = waByCode[p.code] ?? waGeneral;
 
               return (
@@ -616,9 +641,9 @@ export default async function Home() {
                     <CardContent className="flex flex-col gap-4 p-0">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-xl font-semibold text-foreground">{title}</h3>
-                        {isPopular ? (
+                        {p.badge ? (
                           <Badge variant="outline" className="border-[#BFDBFE] bg-accent text-xs font-semibold text-[#1D4ED8]">
-                            Paling Populer
+                            {p.badge}
                           </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-xs text-muted-foreground">
@@ -628,8 +653,12 @@ export default async function Home() {
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <div className="num text-3xl font-semibold text-primary">{p.quota}x Tryout</div>
-                        <div className="text-xs font-medium text-muted-foreground">Tanya Harga &amp; Pesan via WhatsApp</div>
+                        <div className="num text-3xl font-semibold text-primary">{formatRupiah(p.price)}</div>
+                        <div className="num text-xs font-medium text-muted-foreground">
+                          {p.quota}x Tryout
+                          {p.durationDays ? ` · berlaku ${p.durationDays} hari` : ""}
+                        </div>
+                        {p.tagline && <div className="text-xs text-muted-foreground">{p.tagline}</div>}
                       </div>
 
                       <div className="h-px w-full bg-border" />
@@ -641,6 +670,14 @@ export default async function Home() {
                           </span>
                           <span>Simulasi CAT SKD 110 Soal (TWK, TIU, TKP)</span>
                         </li>
+                        {(p.highlights ?? []).map((h) => (
+                          <li key={h} className="flex items-start gap-2.5 text-sm text-foreground">
+                            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
+                              <Check className="size-3" aria-hidden />
+                            </span>
+                            <span>{h}</span>
+                          </li>
+                        ))}
                         {featureOrder.map((fKey) => {
                           const has = included.includes(fKey);
                           return (

@@ -38,11 +38,17 @@ model User {
 
 model Package {
   id           Int           @id @default(autoincrement())
-  code         String        @unique // lite | basic | pro
+  code         String        @unique // slug stabil, dipakai voucher & aktivasi
   name         String
   quota        Int
   durationDays Int? // masa berlaku opsional sejak aktivasi
   features     String // JSON array of feature codes
+  price        Int           @default(0) // harga rupiah (0 = gratis)
+  tagline      String? // label singkat di landing
+  highlights   String        @default("[]") // JSON array bullet marketing
+  badge        String? // mis. "Paling Populer"
+  sortOrder    Int           @default(0)
+  active       Boolean       @default(true)
   userPackages UserPackage[]
 }
 

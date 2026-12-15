@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Settings,
   Sparkles,
+  Package as PackageIcon,
   Ticket,
   TrendingUp,
   Users,
@@ -33,6 +34,7 @@ const iconMap = {
   soal: FileText,
   voucher: Ticket,
   pengaturan: Settings,
+  paket: PackageIcon,
 } satisfies Record<string, LucideIcon>;
 
 
