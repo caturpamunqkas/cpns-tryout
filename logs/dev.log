@@ -25,3 +25,82 @@ See more: https://nextjs.org/docs/app/guides/local-development
  POST /api/me/analysis 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
  POST /api/me/analysis 200 in 9ms (next.js: 2ms, application-code: 7ms)
  POST /api/me/analysis 429 in 4ms (next.js: 1.0ms, application-code: 3ms)
+ POST /api/auth/login 200 in 38ms (next.js: 0.8ms, application-code: 37ms)
+ POST /api/admin/exams 201 in 585ms (next.js: 19ms, application-code: 567ms)
+ POST /api/admin/exams 409 in 11ms (next.js: 0.7ms, application-code: 10ms)
+ POST /api/admin/exams 400 in 6ms (next.js: 0.6ms, application-code: 5ms)
+ GET /login 200 in 69ms (next.js: 0.7ms, application-code: 68ms)
+ POST /api/auth/login 200 in 115ms (next.js: 34ms, application-code: 81ms)
+○ Compiling /admin/exams ...
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /admin/exams 307 in 204ms (next.js: 4ms, application-code: 200ms)
+ GET /login 200 in 72ms (next.js: 0.7ms, application-code: 71ms)
+ GET /admin 200 in 380ms (next.js: 30ms, application-code: 350ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+Error: Route "/admin/exams": Could not validate `instant` because the target segment was prevented from rendering, likely due to the following error.
+    at ignore-listed frames
+Error: An error occurred while attempting to validate instant UI. This error may be preventing the validation from completing.
+    at body (<anonymous>)
+    at html (<anonymous>)
+    at RootLayout [Prerender] (<anonymous>) {
+  [cause]: Error: NEXT_REDIRECT
+      at AdminLayout (src/app/admin/layout.tsx:13:25)
+    11 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+    12 |   const session = await getSessionFromRequest(new Request("http://local/admin", { headers: { Cookie: all } }));
+  > 13 |   if (!session) redirect("/login");
+       |                         ^
+    14 |   if (session.role !== "ADMIN") redirect("/app");
+    15 |
+    16 |   const user = await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } }); {
+    environmentName: 'Prefetch',
+    digest: 'NEXT_REDIRECT;replace;/login;307;'
+  }
+}
+⨯ Error [PrismaClientKnownRequestError]: 
+Invalid `{imported module ./src/lib/db.ts}["prisma"].user.findUnique()` invocation in
+/root/project/cpns-tryout/.next/dev/server/chunks/[root-of-the-server]__1nyrwbrv2w13b._.js:58:154
+
+  55         }
+  56     });
+  57 }
+→ 58 const user = await {imported module ./src/lib/db.ts}["prisma"].user.findUnique(
+Socket timeout (the database failed to respond to a query within the configured timeout).
+    at async POST (src/app/api/auth/login/route.ts:41:16)
+  39 |   }
+  40 |
+> 41 |   const user = await prisma.user.findUnique({ where: { email } });
+     |                ^
+  42 |   if (!user) {
+  43 |     await dummyVerify(); // durasi ≈ verifyPassword asli, anti user-enumeration via timing
+  44 |     return NextResponse.json({ error: "Email atau password salah" }, { status: 401 }); {
+  code: 'P1008',
+  meta: { modelName: 'User', extra_hint: '' },
+  clientVersion: '6.19.3'
+}
+ POST /api/auth/login 500 in 9.5s (next.js: 0.7ms, application-code: 9.5s)
+✓ Finished filesystem cache database compaction in 15.0s
+ GET /admin/exams 307 in 81ms (next.js: 0.9ms, application-code: 80ms)
+Error: Route "/admin/exams": Could not validate `instant` because the target segment was prevented from rendering, likely due to the following error.
+    at ignore-listed frames
+Error: An error occurred while attempting to validate instant UI. This error may be preventing the validation from completing.
+    at body (<anonymous>)
+    at html (<anonymous>)
+    at RootLayout [Prerender] (<anonymous>) {
+  [cause]: Error: NEXT_REDIRECT
+      at AdminLayout (src/app/admin/layout.tsx:13:25)
+    11 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+    12 |   const session = await getSessionFromRequest(new Request("http://local/admin", { headers: { Cookie: all } }));
+  > 13 |   if (!session) redirect("/login");
+       |                         ^
+    14 |   if (session.role !== "ADMIN") redirect("/app");
+    15 |
+    16 |   const user = await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } }); {
+    environmentName: 'Prefetch',
+    digest: 'NEXT_REDIRECT;replace;/login;307;'
+  }
+}
+ POST /api/auth/login 200 in 37ms (next.js: 0.7ms, application-code: 36ms)
+ POST /api/auth/login 200 in 35ms (next.js: 0.6ms, application-code: 34ms)
+ GET /admin/exams 200 in 86ms (next.js: 0.6ms, application-code: 86ms)

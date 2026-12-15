@@ -55,8 +55,20 @@ export const GET = withAuth("ADMIN", async (req) => {
 export const POST = withAuth("ADMIN", async (req) => {
   const body = await req.json().catch(() => null);
   const title = typeof body?.title === "string" ? body.title.trim() : "";
-  const slug = typeof body?.slug === "string" ? body.slug.trim() : "";
-  if (!title || !slug) return err("title dan slug wajib", 400);
+  const rawSlug = typeof body?.slug === "string" ? body.slug.trim() : "";
+
+  // Slug: normalisasi ke huruf kecil + tanda hubung (judul -> slug otomatis di UI).
+  const slug = rawSlug
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+
+  if (!title) return err("Judul tryout wajib diisi", 400);
+  if (!slug) return err("Slug tidak valid — gunakan huruf/angka (contoh: tryout-skd-4)", 400);
 
   // Config: pakai body.config bila ada, fallback default; sanitasi count per subtes.
   const baseConfig = body?.config && typeof body.config === "object" ? body.config : DEFAULT_EXAM_CONFIG;
@@ -98,7 +110,7 @@ export const POST = withAuth("ADMIN", async (req) => {
   }
 
   const exists = await prisma.exam.findUnique({ where: { slug } });
-  if (exists) return err("slug sudah dipakai", 409);
+  if (exists) return err(`Slug "${slug}" sudah dipakai tryout lain. Ubah judul atau slug-nya.`, 409);
   const exam = await prisma.exam.create({
     data: {
       title,

@@ -54,8 +54,10 @@ export default function AdminExamsClient() {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false); // true = slug diedit manual, berhenti ikut judul
   const [createStrict, setCreateStrict] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   // Jumlah soal per subtes — default dari DEFAULT_EXAM_CONFIG (30/35/45)
   const [countTwk, setCountTwk] = useState(DEFAULT_EXAM_CONFIG.twk.count);
   const [countTiu, setCountTiu] = useState(DEFAULT_EXAM_CONFIG.tiu.count);
@@ -101,16 +103,29 @@ export default function AdminExamsClient() {
     return () => controller.abort();
   }, [page, statusFilter, debouncedSearch, reloadKey]);
 
+  /** Slugify: huruf kecil, spasi/simbol -> "-", rapatkan dan potong tepinya. */
+  const slugify = (v: string) =>
+    v
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "") // buang aksen
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60);
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setMsg(null);
+    setCreateError(null);
     setCreating(true);
+    const finalSlug = slug || slugify(title); // jaga-jaga bila slug kosong
     const res = await fetch("/api/admin/exams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
-        slug,
+        slug: finalSlug,
         strictMode: createStrict,
         config: {
           twk: { ...DEFAULT_EXAM_CONFIG.twk, count: countTwk },
@@ -119,14 +134,16 @@ export default function AdminExamsClient() {
         },
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     setCreating(false);
     if (!res.ok) {
-      setMsg(data.error ?? "Gagal membuat paket tryout");
+      // Tampilkan alasan gagal di dalam dialog (tidak tersembunyi di halaman).
+      setCreateError(data?.error ?? `Gagal membuat paket tryout (HTTP ${res.status})`);
       return;
     }
     setTitle("");
     setSlug("");
+    setSlugTouched(false);
     setCreateStrict(false);
     setCountTwk(DEFAULT_EXAM_CONFIG.twk.count);
     setCountTiu(DEFAULT_EXAM_CONFIG.tiu.count);
@@ -372,7 +389,18 @@ export default function AdminExamsClient() {
       <Pagination page={page} total={total} perPage={10} onPageChange={(p) => setPage(p)} />
 
       {/* Modal Buat Tryout */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog
+        open={createOpen}
+        onOpenChange={(o) => {
+          setCreateOpen(o);
+          if (!o) {
+            setCreateError(null);
+            setSlugTouched(false);
+            setTitle("");
+            setSlug("");
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-[460px]">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">Buat Paket Tryout Baru</DialogTitle>
@@ -388,7 +416,11 @@ export default function AdminExamsClient() {
                 className="h-10"
                 placeholder="Tryout SKD Nasional #4"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTitle(v);
+                  if (!slugTouched) setSlug(slugify(v)); // slug ikut judul selama belum diedit manual
+                }}
                 required
               />
             </div>
@@ -397,11 +429,29 @@ export default function AdminExamsClient() {
               <Input
                 id="exam-slug"
                 className="num h-10"
-                placeholder="tryout-skd-4"
+                placeholder="tryout-skd-nasional-4"
                 value={slug}
-                onChange={(e) => setSlug(e.target.value)}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(slugify(e.target.value));
+                }}
                 required
               />
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                Otomatis dari judul (spasi jadi <span className="num">-</span>). Bisa diubah manual.
+                {slugTouched && (
+                  <button
+                    type="button"
+                    className="ml-1 font-semibold text-primary hover:underline"
+                    onClick={() => {
+                      setSlugTouched(false);
+                      setSlug(slugify(title));
+                    }}
+                  >
+                    Ikuti judul lagi
+                  </button>
+                )}
+              </p>
             </div>
             <div className="flex flex-col gap-2">
               <Label>Jumlah Soal per Subtes</Label>
@@ -485,6 +535,11 @@ export default function AdminExamsClient() {
                 </button>
               </div>
             </div>
+            {createError && (
+              <Alert variant="destructive" className="rounded-lg">
+                <AlertDescription className="text-xs">{createError}</AlertDescription>
+              </Alert>
+            )}
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                 Batal
