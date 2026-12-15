@@ -64,8 +64,8 @@ describe("requestAnalysis", () => {
     ],
     overall: { totalAttempts: 3, avgFinal: 71.2 },
     history: [
-      { attempt: 1, date: "2026-12-01", twk: 40, tiu: 45, tkp: 60, final: 245, lulusTwk: false, lulusTiu: false, lulusTkp: true, lulusFinal: false },
-      { attempt: 2, date: "2026-12-05", twk: 47, tiu: 53, tkp: 68, final: 271, lulusTwk: false, lulusTiu: false, lulusTkp: true, lulusFinal: false },
+      { attempt: 1, date: "2026-12-01", twk: 40, tiu: 45, tkp: 60, rawTwk: 60, rawTiu: 79, rawTkp: 135, kumulatif: 274, final: 245, lulusTwk: false, lulusTiu: false, lulusTkp: false, lulusFinal: false },
+      { attempt: 2, date: "2026-12-05", twk: 47, tiu: 53, tkp: 68, rawTwk: 71, rawTiu: 93, rawTkp: 153, kumulatif: 317, final: 271, lulusTwk: true, lulusTiu: true, lulusTkp: false, lulusFinal: false },
     ],
   };
 
