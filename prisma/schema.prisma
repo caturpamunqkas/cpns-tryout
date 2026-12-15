@@ -161,6 +161,12 @@ model AiKey {
   createdAt DateTime @default(now())
 }
 
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model Voucher {
   id          Int       @id @default(autoincrement())
   code        String    @unique

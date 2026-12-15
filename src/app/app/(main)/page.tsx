@@ -59,7 +59,7 @@ export default async function AppHome({
   const isQuotaEmpty = !up || quotaRemaining <= 0;
   const latest = recentFinished[0] ?? null;
 
-  const waAddQuota = getWhatsAppUrl(
+  const waAddQuota = await getWhatsAppUrl(
     `Halo Admin LulusCPNS, saya ${user?.name ?? "peserta"} ingin menambah kuota tryout.`
   );
 

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getSessionFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import Shell from "@/components/Shell";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export const instant = false;
 
@@ -14,6 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.role !== "ADMIN") redirect("/app");
 
   const user = await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } });
+  const waUrl = await getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin menambah kuota tryout.");
 
   return (
     <Shell
@@ -21,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       section="Admin"
       title="Panel Admin"
       user={{ name: user?.name ?? "Admin", role: "Administrator" }}
+      waUrl={waUrl}
       links={[
         { href: "/admin", label: "Ringkasan", icon: "katalog" },
         { href: "/admin/users", label: "Akun & Kuota", icon: "peserta" },
@@ -29,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/guides", label: "Panduan PDF", icon: "panduan" },
         { href: "/admin/vouchers", label: "Voucher", icon: "voucher" },
         { href: "/admin/ai", label: "Integrasi AI", icon: "analisis" },
+        { href: "/admin/settings", label: "Pengaturan", icon: "pengaturan" },
       ]}
     >
       {children}

@@ -58,7 +58,13 @@ export default async function Home() {
   }
 
   const featureOrder = PACKAGE_FEATURES.pro;
-  const waGeneral = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin tanya paket tryout CPNS.");
+  const waGeneral = await getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin tanya paket tryout CPNS.");
+  // Precompute link per paket (server component tidak bisa await di dalam map).
+  const waByCode: Record<string, string> = {};
+  for (const p of packages) {
+    const title = PACKAGE_NAME[p.code] ?? p.name;
+    waByCode[p.code] = await getWhatsAppUrl(`Halo Admin LulusCPNS, saya ingin pesan Paket ${title} (${p.quota}x Tryout).`);
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -483,7 +489,7 @@ export default async function Home() {
               const title = PACKAGE_NAME[p.code] ?? p.name;
               const isPopular = p.code === "pro" || (packages.length === 3 && idx === 1 && !packages.some((x) => x.code === "pro"));
               const included = PACKAGE_FEATURES[p.code] ?? [];
-              const waUrl = getWhatsAppUrl(`Halo Admin LulusCPNS, saya ingin pesan Paket ${title} (${p.quota}x Tryout).`);
+              const waUrl = waByCode[p.code] ?? waGeneral;
 
               return (
                 <Reveal key={p.code} delay={idx * 60}>

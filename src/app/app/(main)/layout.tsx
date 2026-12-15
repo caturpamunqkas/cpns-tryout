@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { getSessionFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import Shell from "@/components/Shell";
+import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 export const instant = false;
 
@@ -10,13 +11,14 @@ export default async function AppMainLayout({ children }: { children: React.Reac
   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
   const session = await getSessionFromRequest(new Request("http://local/app", { headers: { Cookie: all } }));
 
-  const [user, activePkg] = await Promise.all([
+  const [user, activePkg, waUrl] = await Promise.all([
     prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
     prisma.userPackage.findFirst({
       where: { userId: session!.uid, active: true },
       orderBy: { activatedAt: "desc" },
       include: { package: { select: { name: true, quota: true } } },
     }),
+    getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin menambah kuota tryout."),
   ]);
 
   const quotaWidget = activePkg
@@ -34,6 +36,7 @@ export default async function AppMainLayout({ children }: { children: React.Reac
       title="Panel Peserta"
       user={{ name: user?.name ?? "Peserta", role: "Peserta" }}
       quotaWidget={quotaWidget}
+      waUrl={waUrl}
       links={[
         { href: "/app", label: "Dashboard & Tryout", icon: "katalog" },
         { href: "/app/graph", label: "Grafik Skor", icon: "grafik" },

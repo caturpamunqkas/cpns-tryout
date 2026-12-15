@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import BrandMark from "@/components/BrandMark";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
+import WaNumberLink from "@/components/WaNumberLink";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,8 +36,6 @@ export default function LoginPage() {
     }
     router.push(data.redirect ?? "/app");
   }
-
-  const waUrl = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin membuat akun tryout CPNS.");
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-card lg:grid-cols-2">
@@ -153,15 +151,13 @@ export default function LoginPage() {
             <p className="text-xs leading-relaxed text-muted-foreground">
               Pendaftaran tidak dilakukan mandiri. Hubungi admin kami via WhatsApp untuk mendapatkan akun dan kuota tryout.
             </p>
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <WaNumberLink
+              message="Halo Admin LulusCPNS, saya ingin membuat akun tryout CPNS."
               className={buttonVariants({ variant: "outline", size: "sm", className: "h-9 w-full gap-2 bg-card font-semibold" })}
             >
               <MessageSquare data-icon="inline-start" aria-hidden />
               Hubungi via WhatsApp
-            </a>
+            </WaNumberLink>
           </div>
         </div>
       </main>

@@ -2,105 +2,22 @@
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 4.8s
-✓ Running next.config.ts took 2.2s
+✓ Ready in 407ms
+✓ Running next.config.ts took 28ms
 - Cache Components enabled
 - Partial Prefetching enabled
 
-⚠ Slow filesystem detected. The benchmark took 803ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+⚠ Slow filesystem detected. The benchmark took 634ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
 See more: https://nextjs.org/docs/app/guides/local-development
 ○ Compiling /login ...
- GET /login 200 in 499ms (next.js: 327ms, application-code: 172ms)
- POST /api/auth/login 200 in 241ms (next.js: 77ms, application-code: 164ms)
- GET /api/me/features 200 in 29ms (next.js: 20ms, application-code: 10ms)
- GET /api/me/analysis 200 in 41ms (next.js: 20ms, application-code: 21ms)
- POST /api/auth/login 200 in 43ms (next.js: 1.2ms, application-code: 42ms)
- PATCH /api/admin/ai 200 in 719ms (next.js: 20ms, application-code: 699ms)
- POST /api/auth/login 200 in 69ms (next.js: 0.8ms, application-code: 68ms)
- GET /api/me/features 200 in 15ms (next.js: 1.1ms, application-code: 14ms)
- GET /api/me/analysis 200 in 2.1s (next.js: 1.1ms, application-code: 2.1s)
- GET /login 200 in 91ms (next.js: 6ms, application-code: 85ms)
- POST /api/auth/login 200 in 49ms (next.js: 1.1ms, application-code: 48ms)
- POST /api/me/analysis 200 in 12ms (next.js: 6ms, application-code: 6ms)
- POST /api/me/analysis 200 in 5ms (next.js: 0.6ms, application-code: 5ms)
- POST /api/me/analysis 200 in 9ms (next.js: 2ms, application-code: 7ms)
- POST /api/me/analysis 429 in 4ms (next.js: 1.0ms, application-code: 3ms)
- POST /api/auth/login 200 in 38ms (next.js: 0.8ms, application-code: 37ms)
- POST /api/admin/exams 201 in 585ms (next.js: 19ms, application-code: 567ms)
- POST /api/admin/exams 409 in 11ms (next.js: 0.7ms, application-code: 10ms)
- POST /api/admin/exams 400 in 6ms (next.js: 0.6ms, application-code: 5ms)
- GET /login 200 in 69ms (next.js: 0.7ms, application-code: 68ms)
- POST /api/auth/login 200 in 115ms (next.js: 34ms, application-code: 81ms)
-○ Compiling /admin/exams ...
-[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
-React will never use eval() in production mode 
- GET /admin/exams 307 in 204ms (next.js: 4ms, application-code: 200ms)
- GET /login 200 in 72ms (next.js: 0.7ms, application-code: 71ms)
- GET /admin 200 in 380ms (next.js: 30ms, application-code: 350ms)
-[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
-React will never use eval() in production mode 
-Error: Route "/admin/exams": Could not validate `instant` because the target segment was prevented from rendering, likely due to the following error.
-    at ignore-listed frames
-Error: An error occurred while attempting to validate instant UI. This error may be preventing the validation from completing.
-    at body (<anonymous>)
-    at html (<anonymous>)
-    at RootLayout [Prerender] (<anonymous>) {
-  [cause]: Error: NEXT_REDIRECT
-      at AdminLayout (src/app/admin/layout.tsx:13:25)
-    11 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
-    12 |   const session = await getSessionFromRequest(new Request("http://local/admin", { headers: { Cookie: all } }));
-  > 13 |   if (!session) redirect("/login");
-       |                         ^
-    14 |   if (session.role !== "ADMIN") redirect("/app");
-    15 |
-    16 |   const user = await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } }); {
-    environmentName: 'Prefetch',
-    digest: 'NEXT_REDIRECT;replace;/login;307;'
-  }
-}
-⨯ Error [PrismaClientKnownRequestError]: 
-Invalid `{imported module ./src/lib/db.ts}["prisma"].user.findUnique()` invocation in
-/root/project/cpns-tryout/.next/dev/server/chunks/[root-of-the-server]__1nyrwbrv2w13b._.js:58:154
-
-  55         }
-  56     });
-  57 }
-→ 58 const user = await {imported module ./src/lib/db.ts}["prisma"].user.findUnique(
-Socket timeout (the database failed to respond to a query within the configured timeout).
-    at async POST (src/app/api/auth/login/route.ts:41:16)
-  39 |   }
-  40 |
-> 41 |   const user = await prisma.user.findUnique({ where: { email } });
-     |                ^
-  42 |   if (!user) {
-  43 |     await dummyVerify(); // durasi ≈ verifyPassword asli, anti user-enumeration via timing
-  44 |     return NextResponse.json({ error: "Email atau password salah" }, { status: 401 }); {
-  code: 'P1008',
-  meta: { modelName: 'User', extra_hint: '' },
-  clientVersion: '6.19.3'
-}
- POST /api/auth/login 500 in 9.5s (next.js: 0.7ms, application-code: 9.5s)
-✓ Finished filesystem cache database compaction in 15.0s
- GET /admin/exams 307 in 81ms (next.js: 0.9ms, application-code: 80ms)
-Error: Route "/admin/exams": Could not validate `instant` because the target segment was prevented from rendering, likely due to the following error.
-    at ignore-listed frames
-Error: An error occurred while attempting to validate instant UI. This error may be preventing the validation from completing.
-    at body (<anonymous>)
-    at html (<anonymous>)
-    at RootLayout [Prerender] (<anonymous>) {
-  [cause]: Error: NEXT_REDIRECT
-      at AdminLayout (src/app/admin/layout.tsx:13:25)
-    11 |   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
-    12 |   const session = await getSessionFromRequest(new Request("http://local/admin", { headers: { Cookie: all } }));
-  > 13 |   if (!session) redirect("/login");
-       |                         ^
-    14 |   if (session.role !== "ADMIN") redirect("/app");
-    15 |
-    16 |   const user = await prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } }); {
-    environmentName: 'Prefetch',
-    digest: 'NEXT_REDIRECT;replace;/login;307;'
-  }
-}
- POST /api/auth/login 200 in 37ms (next.js: 0.7ms, application-code: 36ms)
- POST /api/auth/login 200 in 35ms (next.js: 0.6ms, application-code: 34ms)
- GET /admin/exams 200 in 86ms (next.js: 0.6ms, application-code: 86ms)
+ GET /login 200 in 1083ms (next.js: 898ms, application-code: 185ms)
+ POST /api/auth/login 200 in 353ms (next.js: 255ms, application-code: 99ms)
+ GET /api/admin/settings/whatsapp 200 in 32ms (next.js: 21ms, application-code: 10ms)
+ PUT /api/admin/settings/whatsapp 200 in 614ms (next.js: 1.1ms, application-code: 613ms)
+ PUT /api/admin/settings/whatsapp 400 in 9ms (next.js: 1.0ms, application-code: 8ms)
+ GET /api/public/whatsapp 200 in 23ms (next.js: 19ms, application-code: 4ms)
+ GET / 200 in 366ms (next.js: 11ms, application-code: 355ms)
+ GET /admin/settings 200 in 108ms (next.js: 9ms, application-code: 99ms)
+ GET /admin 200 in 400ms (next.js: 8ms, application-code: 392ms)
+ PUT /api/admin/settings/whatsapp 200 in 1183ms (next.js: 1.1ms, application-code: 1182ms)
+ PUT /api/admin/settings/whatsapp 200 in 2.1s (next.js: 0.7ms, application-code: 2.1s)

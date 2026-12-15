@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Settings,
   Sparkles,
   Ticket,
   TrendingUp,
@@ -20,7 +21,6 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import BrandMark from "@/components/BrandMark";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
 
 const iconMap = {
@@ -32,6 +32,7 @@ const iconMap = {
   tryout: ClipboardList,
   soal: FileText,
   voucher: Ticket,
+  pengaturan: Settings,
 } satisfies Record<string, LucideIcon>;
 
 
@@ -56,6 +57,7 @@ export default function Shell({
   user,
   variant = "peserta",
   quotaWidget,
+  waUrl,
   children,
 }: {
   links: ShellLink[];
@@ -64,6 +66,7 @@ export default function Shell({
   user: { name: string; role: string };
   variant?: "peserta" | "admin";
   quotaWidget?: QuotaWidgetInfo | null;
+  waUrl?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -131,7 +134,7 @@ export default function Shell({
   );
 
   const sidebarFooter = (dark: boolean) => {
-    const waUrl = getWhatsAppUrl("Halo Admin LulusCPNS, saya ingin menambah kuota tryout.");
+    const waHref = waUrl ?? "#";
     const pct =
       quotaWidget && quotaWidget.totalQuota > 0
         ? Math.min(100, Math.round((quotaWidget.quotaRemaining / quotaWidget.totalQuota) * 100))
@@ -157,7 +160,7 @@ export default function Shell({
               />
             </div>
             <a
-              href={waUrl}
+              href={waHref}
               target="_blank"
               rel="noopener noreferrer"
               className={buttonVariants({
