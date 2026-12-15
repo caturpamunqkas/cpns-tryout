@@ -76,17 +76,17 @@ export default async function Home() {
             <BrandMark label="LulusCPNS" />
           </Link>
 
-          <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigasi utama">
+          <nav className="hidden items-center gap-5 md:flex lg:gap-6" aria-label="Navigasi utama">
             <Link href="#fitur" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Fitur
             </Link>
             <Link href="#mode" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Mode Tryout
             </Link>
-            <Link href="#ai-analisis" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="#ai-analisis" className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground xl:inline">
               AI Analisis
             </Link>
-            <Link href="#skd" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="#skd" className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground xl:inline">
               Materi SKD
             </Link>
             <Link href="#paket" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
