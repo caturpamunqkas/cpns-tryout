@@ -76,7 +76,7 @@ export default async function Home() {
             <BrandMark label="LulusCPNS" />
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Navigasi utama">
+          <nav className="hidden items-center gap-6 lg:flex" aria-label="Navigasi utama">
             <Link href="#fitur" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Fitur
             </Link>
@@ -244,7 +244,7 @@ export default async function Home() {
       </section>
 
       {/* ── Problem -> Solution ──────────────────────── */}
-      <section id="fitur" className="bg-card py-16">
+      <section id="fitur" className="scroll-mt-20 bg-card py-16">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 sm:px-6">
           <Reveal className="flex flex-col gap-2">
             <span className="text-xs font-semibold tracking-wider text-primary uppercase">Kenapa Skor Saja Tidak Cukup</span>
@@ -307,7 +307,7 @@ export default async function Home() {
       </section>
 
       {/* ── 3 Pilar SKD + Strip CAT ──────────────────── */}
-      <section id="skd" className="bg-background py-16">
+      <section id="skd" className="scroll-mt-20 bg-background py-16">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 sm:px-6">
           <Reveal className="flex flex-col gap-2">
             <span className="text-xs font-semibold tracking-wider text-primary uppercase">Cakupan Materi SKD</span>
@@ -396,7 +396,7 @@ export default async function Home() {
       </section>
 
       {/* ── 3 Mode Tryout ────────────────────────────── */}
-      <section id="mode" className="bg-background py-16">
+      <section id="mode" className="scroll-mt-20 bg-background py-16">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 sm:px-6">
           <Reveal className="flex flex-col gap-2">
             <span className="text-xs font-semibold tracking-wider text-primary uppercase">Tiga Mode Tryout</span>
@@ -504,7 +504,7 @@ export default async function Home() {
       </section>
 
       {/* ── Deep-Dive AI Analisis ────────────────────── */}
-      <section id="ai-analisis" className="bg-card py-16">
+      <section id="ai-analisis" className="scroll-mt-20 bg-card py-16">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
           <Reveal className="flex flex-col gap-6 lg:col-span-6">
             <div className="flex flex-col gap-2">
@@ -585,7 +585,7 @@ export default async function Home() {
       </section>
 
       {/* ── Paket & Akses (WhatsApp) ─────────────────── */}
-      <section id="paket" className="bg-background py-16">
+      <section id="paket" className="scroll-mt-20 bg-background py-16">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 sm:px-6">
           <Reveal className="flex flex-col gap-2">
             <span className="text-xs font-semibold tracking-wider text-primary uppercase">Pilihan Paket Tryout</span>
@@ -693,7 +693,7 @@ export default async function Home() {
       </section>
 
       {/* ── FAQ Section ──────────────────────────────── */}
-      <section id="faq" className="bg-card py-16">
+      <section id="faq" className="scroll-mt-20 bg-card py-16">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 sm:px-6">
           <Reveal>
             <h2 className="text-2xl font-semibold text-foreground sm:text-3xl">Pertanyaan yang Sering Diajukan</h2>
