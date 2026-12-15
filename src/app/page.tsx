@@ -710,14 +710,13 @@ export default async function Home() {
                         href={waUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={buttonVariants({
-                          variant: isPopular ? "default" : "secondary",
-                          className: isPopular
-                            ? "h-11 w-full gap-2 font-semibold"
-                            : "h-11 w-full gap-2 bg-[#0F172A] font-semibold text-white hover:bg-[#1E293B]",
-                        })}
+                        className={
+                          isPopular
+                            ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0B6FBF] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            : "inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        }
                       >
-                        <MessageSquare data-icon="inline-start" aria-hidden />
+                        <MessageSquare className="size-4" aria-hidden />
                         Hubungi via WhatsApp
                       </a>
                     </div>
