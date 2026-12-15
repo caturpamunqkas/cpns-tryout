@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import ScoreTrend, { type TrendPoint } from "@/components/ScoreTrend";
 import CategoryAccuracy, { type CategoryStat } from "@/components/CategoryAccuracy";
 import SubtesProgress, { type ProgressPoint } from "@/components/SubtesProgress";
@@ -33,13 +33,18 @@ export default function GraphClient() {
   const [cats, setCats] = useState<CategoryStat[] | null>(null);
   const [progress, setProgress] = useState<ProgressPoint[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     (async () => {
       const f = await fetch("/api/me/features");
       if (!f.ok) { router.push("/login"); return; }
       const { features } = await f.json();
-      if (!features.score_graph) { router.push("/app"); return; }
+      if (!features.score_graph) {
+        // Jangan redirect (bikin loop) — tampilkan status terkunci.
+        setLocked(true);
+        return;
+      }
 
       const r = await fetch("/api/attempts");
       const data = await r.json();
@@ -71,6 +76,18 @@ export default function GraphClient() {
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
+      )}
+
+      {locked && (
+        <Card className="border-[#FECACA] bg-danger-tint">
+          <CardContent className="flex items-center gap-3 pt-0">
+            <Lock className="size-4 shrink-0 text-danger" aria-hidden />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold text-[#991B1B]">Grafik Skor tersedia mulai paket Basic</span>
+              <span className="text-xs text-[#7F1D1D]">Aktifkan paket Basic/Pro untuk melihat tren skor, perkembangan subtes, dan akurasi kategori.</span>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Tren skor akhir */}

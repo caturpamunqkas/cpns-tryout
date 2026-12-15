@@ -8,7 +8,7 @@ import { buildTelemetrySummary, buildProgressSeries } from "@/lib/ai-analysis";
 export async function GET(req: Request) {
   const s = await getSessionFromRequest(req);
   if (!s) return err("Harus login", 401);
-  if (!(await canUseFeature(prisma, s.uid, "score_graph"))) {
+  if (s.role !== "ADMIN" && !(await canUseFeature(prisma, s.uid, "score_graph"))) {
     return err("Fitur Grafik Skor tersedia di paket Basic/Pro", 403);
   }
   const summary = await buildTelemetrySummary(prisma, s.uid);

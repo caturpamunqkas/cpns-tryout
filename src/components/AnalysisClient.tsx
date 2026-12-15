@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { RefreshCw, Sparkles, TrendingUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { RefreshCw, Sparkles, TrendingUp, Lock } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,21 +23,25 @@ const LEVEL_BADGE: Record<string, string> = {
 };
 
 export default function AnalysisClient() {
-  const router = useRouter();
   const [data, setData] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
     setError(null);
+    setLocked(false);
     const res = await fetch("/api/me/analysis");
     if (res.status === 403) {
-      router.push("/app");
+      // Jangan redirect (bikin loop) — tampilkan status terkunci dengan penjelasan.
+      setLocked(true);
+      setLoading(false);
       return;
     }
     if (!res.ok) {
-      setError("Gagal memuat analisis");
+      const body = await res.json().catch(() => null);
+      setError(body?.error ?? "Gagal memuat analisis");
       setLoading(false);
       return;
     }
@@ -50,11 +54,13 @@ export default function AnalysisClient() {
     fetch("/api/me/analysis").then(async (res) => {
       if (!active) return;
       if (res.status === 403) {
-        router.push("/app");
+        setLocked(true);
+        setLoading(false);
         return;
       }
       if (!res.ok) {
-        setError("Gagal memuat analisis");
+        const body = await res.json().catch(() => null);
+        setError(body?.error ?? "Gagal memuat analisis");
         setLoading(false);
         return;
       }
@@ -64,7 +70,7 @@ export default function AnalysisClient() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -87,7 +93,28 @@ export default function AnalysisClient() {
         </Alert>
       )}
 
-      {loading && !data ? (
+      {locked && (
+        <Card className="rounded-xl border border-[#FECACA] bg-danger-tint p-5">
+          <CardContent className="flex flex-col gap-3 p-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FEE2E2] text-danger">
+                <Lock className="size-4" aria-hidden />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-[#991B1B]">AI Analisis tersedia di paket Pro</span>
+                <span className="text-xs text-[#7F1D1D]">
+                  Aktifkan paket Pro (atau tukar voucher Pro) untuk membuka analisis perilaku &amp; saran belajar otomatis.
+                </span>
+              </div>
+            </div>
+            <Link href="/app" className={buttonVariants({ variant: "ghost", size: "sm", className: "h-9 shrink-0 bg-card text-foreground" })}>
+              Kembali ke Dashboard
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
+      {loading && !data && !locked ? (
         <div className="flex flex-col gap-4">
           <Skeleton className="h-24 w-full rounded-xl" />
           <div className="grid gap-4 lg:grid-cols-12">
@@ -95,7 +122,7 @@ export default function AnalysisClient() {
             <Skeleton className="h-64 rounded-xl lg:col-span-5" />
           </div>
         </div>
-      ) : (
+      ) : data ? (
         <>
           <Card className="rounded-xl border border-border bg-card p-5">
             <CardContent className="p-0 text-sm leading-relaxed text-foreground">
@@ -160,7 +187,7 @@ export default function AnalysisClient() {
             </div>
           </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

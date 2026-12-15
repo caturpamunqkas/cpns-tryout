@@ -2,24 +2,20 @@
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 2.8s
-✓ Running next.config.ts took 380ms
-⚠ Slow filesystem detected. The benchmark took 2362ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
-See more: https://nextjs.org/docs/app/guides/local-development
+✓ Ready in 4.8s
+✓ Running next.config.ts took 2.2s
 - Cache Components enabled
 - Partial Prefetching enabled
 
-○ Compiling / ...
- GET / 200 in 1142ms (next.js: 626ms, application-code: 516ms)
-○ Compiling /api/auth/login ...
- POST /api/auth/login 200 in 259ms (next.js: 196ms, application-code: 63ms)
-○ Compiling /api/admin/exams ...
- POST /api/admin/exams 409 in 28ms (next.js: 19ms, application-code: 9ms)
- POST /api/admin/exams 409 in 5ms (next.js: 0.8ms, application-code: 5ms)
- POST /api/admin/exams 409 in 5ms (next.js: 1.0ms, application-code: 4ms)
- POST /api/auth/login 200 in 44ms (next.js: 1.1ms, application-code: 43ms)
- POST /api/admin/exams 409 in 6ms (next.js: 1.0ms, application-code: 5ms)
- POST /api/auth/login 200 in 40ms (next.js: 1.1ms, application-code: 38ms)
- POST /api/admin/exams 409 in 10ms (next.js: 1.3ms, application-code: 9ms)
- POST /api/auth/login 200 in 36ms (next.js: 0.9ms, application-code: 35ms)
- POST /api/admin/exams 201 in 488ms (next.js: 1.3ms, application-code: 486ms)
+⚠ Slow filesystem detected. The benchmark took 803ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+See more: https://nextjs.org/docs/app/guides/local-development
+○ Compiling /login ...
+ GET /login 200 in 499ms (next.js: 327ms, application-code: 172ms)
+ POST /api/auth/login 200 in 241ms (next.js: 77ms, application-code: 164ms)
+ GET /api/me/features 200 in 29ms (next.js: 20ms, application-code: 10ms)
+ GET /api/me/analysis 200 in 41ms (next.js: 20ms, application-code: 21ms)
+ POST /api/auth/login 200 in 43ms (next.js: 1.2ms, application-code: 42ms)
+ PATCH /api/admin/ai 200 in 719ms (next.js: 20ms, application-code: 699ms)
+ POST /api/auth/login 200 in 69ms (next.js: 0.8ms, application-code: 68ms)
+ GET /api/me/features 200 in 15ms (next.js: 1.1ms, application-code: 14ms)
+ GET /api/me/analysis 200 in 2.1s (next.js: 1.1ms, application-code: 2.1s)

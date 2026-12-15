@@ -7,6 +7,15 @@ export async function GET(req: Request) {
   const s = await getSessionFromRequest(req);
   if (!s) return err("Harus login", 401);
   const up = await getActiveUserPackage(prisma, s.uid);
+
+  // ADMIN melihat semua fitur (untuk verifikasi/QA), peserta mengikuti paket.
+  if (s.role === "ADMIN") {
+    return json({
+      features: { answer_key: true, written_discussion: true, score_graph: true, ai_analysis: true },
+      quotaRemaining: up?.quotaRemaining ?? 0,
+    });
+  }
+
   const features = {
     answer_key: await canUseFeature(prisma, s.uid, "answer_key"),
     written_discussion: await canUseFeature(prisma, s.uid, "written_discussion"),

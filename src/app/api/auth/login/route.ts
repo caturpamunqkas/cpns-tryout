@@ -3,11 +3,12 @@ import { prisma } from "@/lib/db";
 import { verifyPassword, createSession } from "@/lib/auth";
 import { rateLimit, rateLimitReset } from "@/lib/rate-limit";
 
-/** Ambil IP klien dari header (Next.js dev/systemd tanpa proxy: x-forwarded-for kosong). */
-function clientIp(req: Request): string {
+/** Ambil IP klien dari header. Null bila tidak tersedia (mis. akses LAN langsung tanpa proxy). */
+function clientIp(req: Request): string | null {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0]!.trim();
-  return req.headers.get("x-real-ip") ?? "unknown";
+  const real = req.headers.get("x-real-ip");
+  return real && real !== "unknown" ? real : null;
 }
 
 /** Kerja hashing palsu untuk menyamakan durasi respons saat user tidak ada (anti enumerasi). */
@@ -24,10 +25,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email dan password wajib diisi" }, { status: 400 });
   }
 
-  // Rate limit: 10 percobaan/5 menit per email, 30 percobaan/5 menit per IP
+  // Rate limit: 10 percobaan/5 menit per email (selalu), + 30/5 menit per IP bila IP diketahui.
+  // Tanpa IP nyata (LAN langsung) tidak ada bucket IP — mencegah semua klien berbagi satu bucket.
   const ip = clientIp(req);
   const perTarget = rateLimit(`login:t:${email}`, 10, 5 * 60 * 1000);
-  const perIp = rateLimit(`login:ip:${ip}`, 30, 5 * 60 * 1000);
+  const perIp = ip ? rateLimit(`login:ip:${ip}`, 30, 5 * 60 * 1000) : { allowed: true, retryAfterSec: 0 };
   if (!perTarget.allowed || !perIp.allowed) {
     const wait = Math.max(perTarget.retryAfterSec, perIp.retryAfterSec);
     return NextResponse.json(
