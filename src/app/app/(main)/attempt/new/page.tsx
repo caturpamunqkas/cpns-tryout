@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { examMode } from "@/lib/config";
 
 export const instant = false;
 
@@ -56,8 +57,12 @@ export default async function NewAttemptPage({
     tiu: { count: number; durationMin: number };
     tkp: { count: number; durationMin: number };
     strictMode?: boolean;
+    mode?: "casual" | "ketat" | "resmi";
   };
-  const isStrict = Boolean(cfg.strictMode);
+  const mode = examMode(cfg);
+  const isResmi = mode === "resmi";
+  const isStrict = mode !== "casual";
+  const totalMin = cfg.twk.durationMin + cfg.tiu.durationMin + cfg.tkp.durationMin;
   const fmtWhen = (d: Date | null) =>
     d ? new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null;
 
@@ -67,7 +72,12 @@ export default async function NewAttemptPage({
         <form action={begin} className="flex flex-col gap-5">
           <CardHeader>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              {isStrict ? (
+              {isResmi ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1 text-xs font-semibold text-white">
+                  <ShieldAlert className="size-3.5" aria-hidden />
+                  Mode Resmi SKD 2026 · 100 menit satu blok
+                </span>
+              ) : isStrict ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FECACA] bg-danger-soft px-3 py-1 text-xs font-semibold text-danger">
                   <ShieldAlert className="size-3.5" aria-hidden />
                   Mode Ketat · Simulasi CAT SKD
@@ -75,7 +85,7 @@ export default async function NewAttemptPage({
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
                   <ShieldCheck className="size-3.5" aria-hidden />
-                  Mode Normal · Simulasi CAT SKD
+                  Mode Kasual · Simulasi CAT SKD
                 </span>
               )}
               <span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -103,32 +113,49 @@ export default async function NewAttemptPage({
                 <div key={s.key} className={`${s.bg} rounded-xl p-3 text-center text-primary-foreground`}>
                   <div className="num text-lg font-bold">{cfg[s.key].count}</div>
                   <div className="text-xs opacity-90">
-                    {s.label} · {cfg[s.key].durationMin}m
+                    {s.label} · {isResmi ? "bebas urutan" : `${cfg[s.key].durationMin}m`}
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="flex flex-col gap-2.5 text-sm text-muted-foreground">
-              <div className="flex items-start gap-2.5">
-                <Timer className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>Timer per subtes berjalan berurutan, seperti CAT resmi.</span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>Soal ditarik acak. Setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.</span>
-              </div>
+              {isResmi ? (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <Timer className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                      <strong>Nilai kumulatif maks 550</strong> · total waktu <strong>{totalMin} menit</strong> untuk seluruh 110 soal (KepmenPANRB 674/2026).
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>Semua soal TWK, TIU, dan TKP terbuka sejak awal — bebas dijawab dan ditinjau ulang dalam satu blok waktu.</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-start gap-2.5">
+                    <Timer className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>Timer per subtes berjalan berurutan.</span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>Soal ditarik acak. Setelah lanjut ke subtes berikutnya, Anda tidak bisa kembali.</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {isStrict ? (
               <div className="flex flex-col gap-2.5 rounded-xl border border-[#FECACA] bg-danger-tint p-4 text-xs leading-relaxed text-[#991B1B]">
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <ShieldAlert className="size-4 shrink-0 text-danger" aria-hidden />
-                  Peringatan Mode Ketat (Strict Exam)
+                  {isResmi ? "Peringatan Mode Resmi (Pengawasan Ketat)" : "Peringatan Mode Ketat (Strict Exam)"}
                 </div>
                 <ul className="flex list-disc flex-col gap-1.5 pl-4">
                   <li>
-                    Ujian wajib dijalankan dalam <strong>Layar Penuh (Fullscreen)</strong> sampai seluruh subtes selesai.
+                    Ujian wajib dijalankan dalam <strong>Layar Penuh (Fullscreen)</strong> sampai seluruh soal selesai.
                   </li>
                   <li>
                     <strong>Dilarang berpindah tab, mengganti aplikasi, atau keluar fullscreen</strong> (termasuk menekan tombol Esc).
@@ -143,7 +170,7 @@ export default async function NewAttemptPage({
               <div className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-accent-tint p-3.5 text-xs leading-relaxed text-[#1E3A8A]">
                 <Maximize2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                 <span>
-                  <strong>Mode Normal:</strong> anti-copy soal &amp; catatan fokus layar aktif secara ringan tanpa memutus ujian secara otomatis.
+                  <strong>Mode Kasual:</strong> anti-copy soal &amp; catatan fokus layar aktif secara ringan tanpa memutus ujian secara otomatis.
                 </span>
               </div>
             )}

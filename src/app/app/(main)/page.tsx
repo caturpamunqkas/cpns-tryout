@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getActiveUserPackage } from "@/lib/gating";
 import { PASSING } from "@/lib/config";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { examMode } from "@/lib/config";
 import { cookies } from "next/headers";
 import { ArrowRight, ChartLine, Lock, MessageSquare, Play, ShieldAlert, Sparkles, BookOpen } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -216,8 +217,8 @@ export default async function AppHome({
         <div className="flex flex-col gap-3">
           <h2 className="text-base font-semibold text-foreground">Lanjutkan Tryout Berjalan</h2>
           {inProgress.map((a) => {
-            const activeCfg = JSON.parse(a.exam.config) as { strictMode?: boolean };
-            const isStrict = Boolean(activeCfg?.strictMode);
+            const activeCfg = JSON.parse(a.exam.config) as { strictMode?: boolean; mode?: "casual" | "ketat" | "resmi" };
+            const activeMode = examMode(activeCfg);
             return (
               <Link key={a.id} href={`/app/attempt/${a.id}`} className="group">
                 <Card className="rounded-xl border border-[#FDE68A] bg-warn-tint p-4 transition-shadow group-hover:shadow-sm">
@@ -225,12 +226,17 @@ export default async function AppHome({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-foreground">{a.exam.title}</span>
-                        {isStrict && (
+                        {activeMode === "resmi" ? (
+                          <Badge className="gap-1 border-0 bg-[#0F172A] text-[11px] font-semibold text-white">
+                            <ShieldAlert className="size-3" aria-hidden />
+                            Mode Resmi
+                          </Badge>
+                        ) : activeMode === "ketat" ? (
                           <Badge className="gap-1 border-0 bg-danger-soft text-[11px] font-semibold text-danger">
                             <ShieldAlert className="size-3" aria-hidden />
                             Mode Ketat
                           </Badge>
-                        )}
+                        ) : null}
                       </div>
                       <div className="num mt-0.5 text-xs text-muted-foreground">
                         Dimulai {new Date(a.startedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
@@ -260,8 +266,10 @@ export default async function AppHome({
               tiu: { count: number; durationMin: number };
               tkp: { count: number; durationMin: number };
               strictMode?: boolean;
+              mode?: "casual" | "ketat" | "resmi";
             };
-            const isStrict = Boolean(cfg.strictMode);
+            const mode = examMode(cfg);
+            const isStrict = mode !== "casual";
             return (
               <Card key={exam.id} className="flex h-full flex-col justify-between rounded-xl border border-border bg-card p-5 ring-0">
                 <CardHeader className="gap-2 p-0">
@@ -270,14 +278,19 @@ export default async function AppHome({
                       <Badge variant="secondary" className="bg-accent text-xs font-semibold text-[#1D4ED8]">
                         CAT SKD
                       </Badge>
-                      {isStrict ? (
+                      {mode === "resmi" ? (
+                        <Badge variant="secondary" className="gap-1 border-0 bg-[#0F172A] text-[11px] font-semibold text-white">
+                          <ShieldAlert className="size-3" aria-hidden />
+                          Mode Resmi
+                        </Badge>
+                      ) : mode === "ketat" ? (
                         <Badge variant="secondary" className="gap-1 border border-[#FECACA] bg-danger-soft text-[11px] font-semibold text-danger">
                           <ShieldAlert className="size-3" aria-hidden />
                           Mode Ketat
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="text-[11px] font-medium text-muted-foreground">
-                          Mode Normal
+                          Mode Kasual
                         </Badge>
                       )}
                     </div>

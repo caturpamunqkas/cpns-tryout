@@ -101,6 +101,8 @@ model Attempt {
   status      AttemptStatus @default(IN_PROGRESS)
   startedAt   DateTime      @default(now())
   finishedAt  DateTime?
+  /** Snapshot mode saat attempt dimulai: casual | ketat | resmi */
+  mode        String        @default("casual")
   subtesState String // JSON array [{subtes, status: LOCKED|ACTIVE|DONE, enteredAt?, deadline?, exitedAt?}]
   scoreTwk    Float?
   scoreTiu    Float?

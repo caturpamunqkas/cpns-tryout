@@ -14,9 +14,20 @@ export const PATCH = withAuth("ADMIN", async (req, { params }) => {
   if (typeof body?.published === "boolean") data.published = body.published;
   if (body?.config && typeof body.config === "object") {
     data.config = JSON.stringify(body.config);
+  } else if (body?.mode === "casual" || body?.mode === "ketat" || body?.mode === "resmi") {
+    const existingCfg = JSON.parse(exam.config) as Record<string, unknown>;
+    data.config = JSON.stringify({
+      ...existingCfg,
+      mode: body.mode,
+      strictMode: body.mode !== "casual",
+    });
   } else if (typeof body?.strictMode === "boolean") {
     const existingCfg = JSON.parse(exam.config) as Record<string, unknown>;
-    data.config = JSON.stringify({ ...existingCfg, strictMode: body.strictMode });
+    data.config = JSON.stringify({
+      ...existingCfg,
+      strictMode: body.strictMode,
+      mode: body.strictMode ? "ketat" : "casual",
+    });
   }
   // Event tryout: jendela waktu + kode akses (null = hapus)
   if ("opensAt" in body) data.opensAt = body.opensAt ? new Date(body.opensAt as string) : null;

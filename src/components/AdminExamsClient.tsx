@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/ui/pagination";
-import { DEFAULT_EXAM_CONFIG } from "@/lib/config";
+import { DEFAULT_EXAM_CONFIG, examMode, type ExamMode } from "@/lib/config";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +36,7 @@ interface ExamRow {
     tiu: { count: number; durationMin: number };
     tkp: { count: number; durationMin: number };
     strictMode?: boolean;
+    mode?: ExamMode;
   };
 }
 
@@ -55,7 +56,7 @@ export default function AdminExamsClient() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false); // true = slug diedit manual, berhenti ikut judul
-  const [createStrict, setCreateStrict] = useState(false);
+  const [createMode, setCreateMode] = useState<ExamMode>("casual");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   // Jumlah soal per subtes — default dari DEFAULT_EXAM_CONFIG (30/35/45)
@@ -68,7 +69,7 @@ export default function AdminExamsClient() {
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [accessCode, setAccessCode] = useState("");
-  const [editStrict, setEditStrict] = useState(false);
+  const [editMode, setEditMode] = useState<ExamMode>("casual");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export default function AdminExamsClient() {
       body: JSON.stringify({
         title,
         slug: finalSlug,
-        strictMode: createStrict,
+        mode: createMode,
         config: {
           twk: { ...DEFAULT_EXAM_CONFIG.twk, count: countTwk },
           tiu: { ...DEFAULT_EXAM_CONFIG.tiu, count: countTiu },
@@ -144,7 +145,7 @@ export default function AdminExamsClient() {
     setTitle("");
     setSlug("");
     setSlugTouched(false);
-    setCreateStrict(false);
+    setCreateMode("casual");
     setCountTwk(DEFAULT_EXAM_CONFIG.twk.count);
     setCountTiu(DEFAULT_EXAM_CONFIG.tiu.count);
     setCountTkp(DEFAULT_EXAM_CONFIG.tkp.count);
@@ -167,7 +168,7 @@ export default function AdminExamsClient() {
     setOpensAt(exam.opensAt ? toLocalInput(exam.opensAt) : "");
     setClosesAt(exam.closesAt ? toLocalInput(exam.closesAt) : "");
     setAccessCode(exam.accessCode ?? "");
-    setEditStrict(Boolean(exam.config?.strictMode));
+    setEditMode(examMode(exam.config ?? {}));
   }
 
   async function saveEvent() {
@@ -181,7 +182,7 @@ export default function AdminExamsClient() {
         opensAt: opensAt || null,
         closesAt: closesAt || null,
         accessCode: accessCode || null,
-        strictMode: editStrict,
+        mode: editMode,
       }),
     });
     setSaving(false);
@@ -287,15 +288,20 @@ export default function AdminExamsClient() {
                       <div className="flex max-w-[260px] flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-sm font-semibold text-foreground">{e.title}</span>
-                          {e.config?.strictMode ? (
+                          {examMode(e.config ?? {}) === "resmi" ? (
+                            <Badge variant="secondary" className="gap-1 border-0 bg-[#0F172A] text-[10px] font-semibold text-white">
+                              <ShieldAlert className="size-3" aria-hidden />
+                              Resmi
+                            </Badge>
+                          ) : examMode(e.config ?? {}) === "ketat" ? (
                             <Badge variant="secondary" className="gap-1 border-0 bg-danger-soft text-[10px] font-semibold text-danger">
                               <ShieldAlert className="size-3" aria-hidden />
-                              Mode Ketat
+                              Ketat
                             </Badge>
                           ) : (
                             <Badge variant="secondary" className="gap-1 border-0 bg-secondary text-[10px] font-medium text-muted-foreground">
                               <ShieldCheck className="size-3" aria-hidden />
-                              Normal
+                              Kasual
                             </Badge>
                           )}
                         </div>
@@ -495,44 +501,46 @@ export default function AdminExamsClient() {
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <Label>Mode Pengawasan Ujian</Label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setCreateStrict(false)}
-                  className={cn(
-                    "flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
-                    !createStrict
-                      ? "border-2 border-primary bg-accent-tint"
-                      : "border-border bg-card hover:bg-secondary/60"
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                    <ShieldCheck className="size-3.5 text-primary" aria-hidden />
-                    Mode Normal
-                  </span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">
-                    Anti-copy soal + peringatan pindah tab ringan tanpa auto-selesai.
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreateStrict(true)}
-                  className={cn(
-                    "flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
-                    createStrict
-                      ? "border-2 border-[#DC2626] bg-danger-tint"
-                      : "border-border bg-card hover:bg-secondary/60"
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-danger">
-                    <ShieldAlert className="size-3.5" aria-hidden />
-                    Mode Ketat
-                  </span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">
-                    Wajib Fullscreen &amp; auto-selesai pada 3× pindah tab/keluar layar.
-                  </span>
-                </button>
+              <Label>Mode Tryout</Label>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { key: "casual", label: "Kasual", desc: "Timer per subtes, urutan TWK→TIU→TKP, pengawasan ringan.", icon: "shield" },
+                    { key: "ketat", label: "Ketat", desc: "Seperti kasual + wajib fullscreen, auto-selesai pada 3× pindah tab.", icon: "alert" },
+                    { key: "resmi", label: "Resmi", desc: "SKD 674/2026: 100 menit satu blok, 110 soal bebas dijawab urutan apa pun, pengawasan ketat.", icon: "badge" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setCreateMode(m.key)}
+                    className={cn(
+                      "flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors",
+                      createMode === m.key
+                        ? m.key === "resmi"
+                          ? "border-2 border-[#0F172A] bg-secondary"
+                          : m.key === "ketat"
+                            ? "border-2 border-[#DC2626] bg-danger-tint"
+                            : "border-2 border-primary bg-accent-tint"
+                        : "border-border bg-card hover:bg-secondary/60"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-xs font-semibold",
+                        m.key === "resmi" ? "text-[#0F172A]" : m.key === "ketat" ? "text-danger" : "text-primary"
+                      )}
+                    >
+                      {m.key === "casual" ? (
+                        <ShieldCheck className="size-3.5" aria-hidden />
+                      ) : (
+                        <ShieldAlert className="size-3.5" aria-hidden />
+                      )}
+                      Mode {m.label}
+                    </span>
+                    <span className="text-[11px] leading-snug text-muted-foreground">{m.desc}</span>
+                  </button>
+                ))}
               </div>
             </div>
             {createError && (
@@ -563,33 +571,37 @@ export default function AdminExamsClient() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label className="text-xs">Mode Ujian</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditStrict(false)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
-                    !editStrict
-                      ? "border-2 border-primary bg-accent-tint text-[#1D4ED8]"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
-                  Mode Normal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditStrict(true)}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
-                    editStrict
-                      ? "border-2 border-[#DC2626] bg-danger-tint text-danger"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
-                  Mode Ketat
-                </button>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { key: "casual", label: "Kasual" },
+                    { key: "ketat", label: "Ketat" },
+                    { key: "resmi", label: "Resmi" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setEditMode(m.key)}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-semibold transition-colors",
+                      editMode === m.key
+                        ? m.key === "resmi"
+                          ? "border-2 border-[#0F172A] bg-secondary text-foreground"
+                          : m.key === "ketat"
+                            ? "border-2 border-[#DC2626] bg-danger-tint text-danger"
+                            : "border-2 border-primary bg-accent-tint text-[#1D4ED8]"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {m.key === "casual" ? (
+                      <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+                    ) : (
+                      <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
+                    )}
+                    {m.label}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">

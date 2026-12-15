@@ -236,3 +236,57 @@ describe("finishAttempt & getRunnerState", () => {
     expect(state.strictMode).toBe(true);
   });
 });
+
+describe("mode resmi (SKD KepmenPANRB 674/2026)", () => {
+  test("semua subtes terbuka, deadline global, jawaban bebas subtes, lewat waktu auto-finish", async () => {
+    const exam = await prisma.exam.create({
+      data: {
+        slug: `resmi-${Date.now()}`,
+        title: "Tryout Resmi",
+        config: JSON.stringify({ ...CFG, mode: "resmi", strictMode: true }),
+        published: true,
+      },
+    });
+    userId = await freshUser(5);
+    const t0 = Date.now();
+    const attempt = await startAttempt(prisma, userId, exam.id, t0);
+    expect(attempt.mode).toBe("resmi");
+
+    const st = JSON.parse(attempt.subtesState);
+    expect(st.map((s: { status: string }) => s.status)).toEqual(["ACTIVE", "ACTIVE", "ACTIVE"]);
+    const expectedDeadline = t0 + (30 + 40 + 40) * 60 * 1000;
+    expect(st[0].deadline).toBe(expectedDeadline);
+    expect(st[1].deadline).toBe(expectedDeadline);
+
+    const state = await getRunnerState(prisma, attempt.id, t0 + 1000);
+    expect(state.mode).toBe("resmi");
+    expect(state.activeSubtes).toBeNull();
+    expect(state.questions.length).toBe(6); // seluruh subtes terlihat
+    expect(state.deadlineMs).toBe(expectedDeadline);
+
+    // Jawab soal TKP tanpa masuk TWK/TIU lebih dulu
+    const tkp = state.questions.find((q) => q.subtes === "TKP")!;
+    await submitAnswer(prisma, attempt.id, tkp.id, "A", 3000, t0 + 5000);
+
+    // Bebas berpindah subtes: enter tidak error & status tetap ACTIVE
+    await expect(enterSubtes(prisma, attempt.id, "TIU", t0 + 6000)).resolves.toBeTruthy();
+    await expect(enterSubtes(prisma, attempt.id, "TWK", t0 + 7000)).resolves.toBeTruthy();
+    const stAfter = JSON.parse((await prisma.attempt.findUnique({ where: { id: attempt.id } }))!.subtesState);
+    expect(stAfter.every((s: { status: string }) => s.status === "ACTIVE")).toBe(true);
+
+    // Lewat deadline global -> auto-finish dan jawaban TKP (#5) ternilai
+    const after = await getRunnerState(prisma, attempt.id, expectedDeadline + 60_000);
+    expect(after.finished).toBe(true);
+    const fin = await prisma.attempt.findUnique({ where: { id: attempt.id } });
+    expect(fin!.status).toBe("FINISHED");
+    expect(fin!.scoreTkp).toBe(5);
+  });
+
+  test("mode kasual tetap mengunci urutan subtes", async () => {
+    userId = await freshUser(5);
+    const attempt = await startAttempt(prisma, userId, examId);
+    const state = await getRunnerState(prisma, attempt.id, Date.now());
+    expect(state.mode).toBe("casual");
+    expect(state.questions.every((q) => q.subtes === "TWK")).toBe(true);
+  });
+});

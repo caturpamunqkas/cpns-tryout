@@ -62,6 +62,7 @@ interface StateResponse {
   status: string;
   finished: boolean;
   strictMode?: boolean;
+  mode?: "casual" | "ketat" | "resmi";
   activeSubtes: string | null;
   deadlineMs: number | null;
   serverNow: number;
@@ -194,7 +195,10 @@ export default function Runner({ attemptId }: { attemptId: number }) {
       const data = await loadState();
       if (!data) return;
       setState(data);
-      const firstActive = data.questions.find((q) => q.subtes === data.activeSubtes);
+      const firstActive =
+        data.mode === "resmi"
+          ? data.questions[0]
+          : data.questions.find((q) => q.subtes === data.activeSubtes);
       dispatch({ type: "GOTO", order: firstActive ? firstActive.order : 1 });
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -356,7 +360,12 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     copyTimerRef.current = setTimeout(() => setCopyBlockedNotice(false), 2600);
   }
 
-  const activeQuestions = state ? state.questions.filter((q) => q.subtes === state.activeSubtes) : [];
+  const isResmi = state?.mode === "resmi";
+  const activeQuestions = state
+    ? isResmi
+      ? state.questions
+      : state.questions.filter((q) => q.subtes === state.activeSubtes)
+    : [];
   const currentIndex = Math.max(
     0,
     activeQuestions.findIndex((q) => q.order === runner.currentOrder)
@@ -473,7 +482,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     if (!state || advancingRef.current) return;
     advancingRef.current = true;
     try {
-      const next = state.subtesState.find((s) => s.status === "LOCKED");
+      const next = state.mode === "resmi" ? undefined : state.subtesState.find((s) => s.status === "LOCKED");
       if (!next) {
         setBusy(true);
         const res = await fetch(`/api/attempts/${attemptId}/finish`, { method: "POST" });
@@ -521,7 +530,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-foreground">
-          Navigasi Soal ({state.activeSubtes})
+          Navigasi Soal ({isResmi ? "semua subtes" : state.activeSubtes})
         </h2>
         <span className="num text-xs font-medium text-muted-foreground">
           {answeredCount}/{activeQuestions.length}
@@ -579,18 +588,36 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         {state.subtesState.map((s) => {
           const isActive = s.status === "ACTIVE";
           const isDone = s.status === "DONE";
+          const jumpTarget = isResmi ? state.questions.find((q) => q.subtes === s.subtes) : undefined;
+          const cls = cn(
+            "rounded-full border px-2.5 py-1 text-xs font-semibold",
+            isResmi
+              ? current?.subtes === s.subtes
+                ? "border-primary/35 bg-accent text-accent-foreground"
+                : "border-border bg-background text-muted-foreground hover:bg-secondary"
+              : isActive
+                ? "border-primary/35 bg-accent text-accent-foreground"
+                : isDone
+                  ? "border-ok/35 bg-ok-soft text-ok"
+                  : "border-border bg-background text-muted-foreground"
+          );
+          if (isResmi && jumpTarget) {
+            return (
+              <button
+                key={s.subtes}
+                type="button"
+                onClick={() => {
+                  dispatch({ type: "GOTO", order: jumpTarget.order });
+                  setGridOpen(false);
+                }}
+                className={cls}
+              >
+                {s.subtes}
+              </button>
+            );
+          }
           return (
-            <span
-              key={s.subtes}
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-xs font-semibold",
-                isActive
-                  ? "border-primary/35 bg-accent text-accent-foreground"
-                  : isDone
-                    ? "border-ok/35 bg-ok-soft text-ok"
-                    : "border-border bg-background text-muted-foreground"
-              )}
-            >
+            <span key={s.subtes} className={cls}>
               {s.subtes} {isActive ? "· Aktif" : isDone ? "· Selesai" : "· Terkunci"}
             </span>
           );
@@ -629,7 +656,9 @@ export default function Runner({ attemptId }: { attemptId: number }) {
       </div>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Setiap soal mencatat waktu pengerjaan otomatis untuk rekomendasi AI Analisis. Subtes terkunci berurutan setelah Anda melanjutkan.
+        {isResmi
+          ? "Mode Resmi: seluruh soal (TWK, TIU, TKP) terbuka dan bisa dijawab bebas dalam satu blok waktu. Setiap soal mencatat waktu pengerjaan otomatis."
+          : "Setiap soal mencatat waktu pengerjaan otomatis untuk rekomendasi AI Analisis. Subtes terkunci berurutan setelah Anda melanjutkan."}
       </p>
     </div>
   );
@@ -644,8 +673,13 @@ export default function Runner({ attemptId }: { attemptId: number }) {
               <BrandMark label="LulusCPNS" dark size="sm" />
             </div>
             <span className="rounded-full border border-[#334155] bg-[#1E293B] px-3 py-1 text-xs font-semibold text-[#CBD5E1]">
-              {state.activeSubtes} · Soal {currentIndex + 1}/{activeQuestions.length}
+              {isResmi ? current?.subtes : state.activeSubtes} · Soal {currentIndex + 1}/{activeQuestions.length}
             </span>
+            {isResmi && (
+              <span className="hidden items-center gap-1 rounded-full border border-[#334155] bg-[#1E293B] px-2.5 py-1 text-[11px] font-semibold text-[#CBD5E1] md:inline-flex">
+                Mode Resmi SKD
+              </span>
+            )}
             {isStrict && (
               <span className="hidden items-center gap-1 rounded-full border border-[#EF4444]/40 bg-[#7F1D1D]/70 px-2.5 py-1 text-[11px] font-semibold text-[#FCA5A5] sm:inline-flex">
                 <ShieldAlert className="size-3" aria-hidden />
@@ -916,11 +950,17 @@ export default function Runner({ attemptId }: { attemptId: number }) {
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold">
-              {isLastSubtes ? "Akhiri Simulasi Tryout?" : `Lanjut dari Subtes ${state.activeSubtes}?`}
+              {isResmi
+                ? "Kumpulkan Jawaban Sekarang?"
+                : isLastSubtes
+                  ? "Akhiri Simulasi Tryout?"
+                  : `Lanjut dari Subtes ${state.activeSubtes}?`}
             </DialogTitle>
             <DialogDescription>
               {isLastSubtes
-                ? "Setelah diselesaikan, jawaban dikunci dan AI Analisis langsung menghitung laporan waktu & saran belajar Anda."
+                ? isResmi
+                  ? "Mode Resmi: setelah dikumpulkan, seluruh jawaban dikunci dan waktu sisa tidak dapat digunakan lagi."
+                  : "Setelah diselesaikan, jawaban dikunci dan AI Analisis langsung menghitung laporan waktu & saran belajar Anda."
                 : `Setelah meninggalkan subtes ${state.activeSubtes}, Anda tidak dapat kembali ke soal ${state.activeSubtes}.`}
             </DialogDescription>
           </DialogHeader>
@@ -944,7 +984,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
             <div className="flex items-start gap-2.5 rounded-xl border border-warn/35 bg-warn-tint p-3 text-xs text-warn">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
-                Masih ada {flaggedCount} soal ragu-ragu dan {emptyCount} soal belum dijawab pada subtes {state.activeSubtes}.
+                Masih ada {flaggedCount} soal ragu-ragu dan {emptyCount} soal belum dijawab{isResmi ? "" : ` pada subtes ${state.activeSubtes}`}.
               </span>
             </div>
           )}

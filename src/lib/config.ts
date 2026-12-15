@@ -33,11 +33,21 @@ export interface SubtesConfig {
   durationMin: number;
 }
 
+export type ExamMode = "casual" | "ketat" | "resmi";
+
 export interface ExamConfig {
   twk: SubtesConfig;
   tiu: SubtesConfig;
   tkp: SubtesConfig;
   strictMode?: boolean;
+  /** Mode tryout: kasual (bebas), ketat (pengawasan fokus), resmi (SKD 674/2026). */
+  mode?: ExamMode;
+}
+
+/** Mode efektif: utamakan `mode`, fallback ke `strictMode` lama. */
+export function examMode(cfg: Pick<ExamConfig, "mode" | "strictMode">): ExamMode {
+  if (cfg.mode === "resmi" || cfg.mode === "ketat" || cfg.mode === "casual") return cfg.mode;
+  return cfg.strictMode ? "ketat" : "casual";
 }
 
 export const DEFAULT_EXAM_CONFIG: ExamConfig = {

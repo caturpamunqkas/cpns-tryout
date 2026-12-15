@@ -1,6 +1,6 @@
 import type { PrismaClient, Prisma } from "@prisma/client";
-import type { ExamConfig, Subtes } from "./config";
-import { SUBTES_ORDER } from "./config";
+import type { ExamConfig, ExamMode, Subtes } from "./config";
+import { SUBTES_ORDER, examMode } from "./config";
 import { drawAttemptQuestions } from "./draw";
 import { canStartAttempt, getActiveUserPackage, consumeQuota, abandonStaleAttempts } from "./gating";
 import { scoreAttempt, type AttemptScore, type ScoreableQuestion } from "./scoring";
@@ -34,6 +34,22 @@ function cfgKey(subtes: Subtes): Lowercase<Subtes> {
   return subtes.toLowerCase() as Lowercase<Subtes>;
 }
 
+/** Mode efektif attempt: snapshot `attempt.mode` diutamakan, fallback ke config exam. */
+function attemptMode(attempt: { mode?: string | null }, config: ExamConfig): ExamMode {
+  if (attempt.mode === "resmi" || attempt.mode === "ketat" || attempt.mode === "casual") return attempt.mode;
+  return examMode(config);
+}
+
+/** Total durasi SKD (menit) = jumlah durasi ketiga subtes — 100 menit pada mode resmi standar. */
+function totalDurationMin(config: ExamConfig): number {
+  return SUBTES_ORDER.reduce((sum, s) => sum + config[cfgKey(s)].durationMin, 0);
+}
+
+/** Deadline global attempt untuk mode resmi (sama untuk ketiga subtes). */
+function globalDeadline(state: SubtesState[]): number | null {
+  return state.find((s) => s.deadline)?.deadline ?? null;
+}
+
 export async function startAttempt(db: PrismaClient, userId: number, examId: number, now = Date.now(), accessCode?: string) {
   // Bersihkan attempt yatim (IN_PROGRESS > 2 jam) supaya kuota kembali sebelum gating.
   await abandonStaleAttempts(db, now);
@@ -58,13 +74,19 @@ export async function startAttempt(db: PrismaClient, userId: number, examId: num
     const up = await getActiveUserPackage(tx, userId);
     if (!up || !(await consumeQuota(tx, up.id))) throw new GatingError("quota_zero");
 
+    const mode = examMode(config);
+    const deadline = now + totalDurationMin(config) * 60_000;
     const attempt = await tx.attempt.create({
       data: {
         userId,
         examId,
         startedAt: new Date(now),
+        mode,
         subtesState: JSON.stringify(
-          SUBTES_ORDER.map((s) => ({ subtes: s, status: "LOCKED" }))
+          mode === "resmi"
+            ? // Mode resmi: semua subtes terbuka sejak awal, satu deadline global (100 menit).
+              SUBTES_ORDER.map((s) => ({ subtes: s, status: "ACTIVE", enteredAt: now, deadline }))
+            : SUBTES_ORDER.map((s) => ({ subtes: s, status: "LOCKED" }))
         ),
       },
     });
@@ -86,6 +108,12 @@ export async function enterSubtes(db: AnyDb, attemptId: number, subtes: Subtes, 
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
   const state = parseState(attempt);
+  // Mode resmi: bebas berpindah subtes — enter hanya memastikan waktu belum habis.
+  if (attemptMode(attempt, config) === "resmi") {
+    const dl = globalDeadline(state);
+    if (dl && now >= dl) throw new DeadlinePassedError("Waktu ujian habis");
+    return { attemptId, subtes };
+  }
   const target = state.find((s) => s.subtes === subtes);
   if (!target) throw new SubtesOrderError(`Subtes tidak dikenal: ${subtes}`);
   if (target.status === "DONE") throw new SubtesOrderError(`${subtes} sudah selesai — tidak bisa kembali`);
@@ -126,46 +154,59 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
   if (!attempt) throw new AttemptStateError("Attempt tidak ditemukan");
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
-  const state = parseState(attempt);
+  const mode = attemptMode(attempt, config);
+  let state = parseState(attempt);
 
-  // lazy timeout: deadline lewat -> DONE
-  let changed = false;
-  for (const s of state) {
-    if (s.status === "ACTIVE" && s.deadline && now >= s.deadline) {
-      s.status = "DONE";
-      s.exitedAt = s.deadline;
-      changed = true;
+  if (mode === "resmi") {
+    // Mode resmi: satu deadline global; lewat waktu -> selesai otomatis.
+    const dl = globalDeadline(state);
+    if (attempt.status === "IN_PROGRESS" && dl && now >= dl) {
+      await finishAttempt(db, attemptId, dl);
+      attempt = (await db.attempt.findUnique({ where: { id: attemptId } }))!;
+      state = parseState(attempt);
+    }
+  } else {
+    // lazy timeout: deadline lewat -> DONE
+    let changed = false;
+    for (const s of state) {
+      if (s.status === "ACTIVE" && s.deadline && now >= s.deadline) {
+        s.status = "DONE";
+        s.exitedAt = s.deadline;
+        changed = true;
+      }
+    }
+
+    // auto-enter subtes pertama saat attempt baru (semua LOCKED) — GET /state idempoten
+    if (attempt.status === "IN_PROGRESS" && !state.some((s) => s.status === "ACTIVE")) {
+      const firstLocked = state.find((s) => s.status === "LOCKED");
+      if (firstLocked) {
+        firstLocked.status = "ACTIVE";
+        firstLocked.enteredAt = now;
+        firstLocked.deadline = now + config[cfgKey(firstLocked.subtes)].durationMin * 60_000;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      await db.attempt.update({ where: { id: attemptId }, data: { subtesState: JSON.stringify(state) } });
+    }
+
+    // auto-finish saat semua subtes DONE (mis. subtes terakhir habis waktu tanpa finish manual)
+    if (attempt.status === "IN_PROGRESS" && state.every((s) => s.status === "DONE")) {
+      await finishAttempt(db, attemptId, now);
+      attempt = (await db.attempt.findUnique({ where: { id: attemptId } }))!;
     }
   }
 
-  // auto-enter subtes pertama saat attempt baru (semua LOCKED) — GET /state idempoten
-  if (attempt.status === "IN_PROGRESS" && !state.some((s) => s.status === "ACTIVE")) {
-    const firstLocked = state.find((s) => s.status === "LOCKED");
-    if (firstLocked) {
-      firstLocked.status = "ACTIVE";
-      firstLocked.enteredAt = now;
-      firstLocked.deadline = now + config[cfgKey(firstLocked.subtes)].durationMin * 60_000;
-      changed = true;
-    }
-  }
-
-  if (changed) {
-    await db.attempt.update({ where: { id: attemptId }, data: { subtesState: JSON.stringify(state) } });
-  }
-
-  // auto-finish saat semua subtes DONE (mis. subtes terakhir habis waktu tanpa finish manual)
-  if (attempt.status === "IN_PROGRESS" && state.every((s) => s.status === "DONE")) {
-    await finishAttempt(db, attemptId, now);
-    attempt = (await db.attempt.findUnique({ where: { id: attemptId } }))!;
-  }
-
-  const activeSubtes = state.find((s) => s.status === "ACTIVE")?.subtes ?? null;
+  const isResmi = mode === "resmi";
+  const activeSubtes = isResmi ? null : state.find((s) => s.status === "ACTIVE")?.subtes ?? null;
   const finished = attempt.status === "FINISHED";
 
   // Hanya soal dari subtes DONE+ACTIVE yang boleh terbaca; subtes LOCKED disembunyikan
   // agar peserta tidak membaca soal subtes berikutnya sebelum waktunya (kunci berurutan).
+  // Mode resmi: seluruh 110 soal boleh dibaca & dinavigasi bebas.
   const visibleSubtes = new Set(
-    state.filter((s) => s.status !== "LOCKED").map((s) => s.subtes)
+    isResmi ? SUBTES_ORDER : state.filter((s) => s.status !== "LOCKED").map((s) => s.subtes)
   );
   const questions = await db.attemptQuestion.findMany({
     where: { attemptId, subtes: { in: [...visibleSubtes] } },
@@ -177,9 +218,12 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
     attemptId,
     status: attempt.status,
     finished,
-    strictMode: Boolean(config.strictMode),
+    mode,
+    strictMode: Boolean(config.strictMode) || mode === "resmi",
     activeSubtes,
-    deadlineMs: state.find((s) => s.status === "ACTIVE")?.deadline ?? null,
+    deadlineMs: isResmi
+      ? globalDeadline(state)
+      : state.find((s) => s.status === "ACTIVE")?.deadline ?? null,
     serverNow: now,
     subtesState: state.map((s) => ({ subtes: s.subtes, status: s.status })),
     questions: questions.map((q) => ({
@@ -208,15 +252,26 @@ export async function submitAnswer(
   const state = parseState(attempt);
   const aq = await db.attemptQuestion.findUnique({ where: { id: attemptQuestionId } });
   if (!aq || aq.attemptId !== attemptId) throw new AttemptStateError("Soal bukan milik attempt ini");
-  const active = state.find((s) => s.status === "ACTIVE");
-  if (!active || active.subtes !== aq.subtes) throw new AttemptStateError(`${aq.subtes} tidak sedang aktif`);
-
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
-  const deadline = (active.enteredAt ?? now) + config[cfgKey(aq.subtes)].durationMin * 60_000;
-  if (now >= deadline) throw new DeadlinePassedError(`Waktu ${aq.subtes} sudah habis`);
+  const mode = attemptMode(attempt, config);
 
-  const elapsed = now - (active.enteredAt ?? now);
+  let deadline: number;
+  let elapsed: number;
+  const active = state.find((s) => s.subtes === aq.subtes);
+  if (mode === "resmi") {
+    if (!active || active.status !== "ACTIVE") throw new AttemptStateError(`${aq.subtes} tidak sedang aktif`);
+    deadline = globalDeadline(state) ?? now;
+    if (now >= deadline) throw new DeadlinePassedError("Waktu ujian habis");
+    elapsed = now - (active.enteredAt ?? now);
+  } else {
+    const activeNow = state.find((s) => s.status === "ACTIVE");
+    if (!activeNow || activeNow.subtes !== aq.subtes) throw new AttemptStateError(`${aq.subtes} tidak sedang aktif`);
+    deadline = (activeNow.enteredAt ?? now) + config[cfgKey(aq.subtes)].durationMin * 60_000;
+    if (now >= deadline) throw new DeadlinePassedError(`Waktu ${aq.subtes} sudah habis`);
+    elapsed = now - (activeNow.enteredAt ?? now);
+  }
+
   const clamped = Math.max(0, Math.min(Math.round(durationMs), elapsed));
 
   // deteksi pergantian jawaban di server: bandingkan dengan finalChoice tersimpan (anti-palsu)
@@ -243,9 +298,11 @@ export async function finishAttempt(db: AnyDb, attemptId: number, now = Date.now
   const exam = await db.exam.findUnique({ where: { id: attempt.examId } });
   const config = JSON.parse(exam!.config) as ExamConfig;
   const state = parseState(attempt);
+  const mode = attemptMode(attempt, config);
+  const gdl = globalDeadline(state);
   for (const s of state) {
     if (s.status === "ACTIVE") {
-      const deadline = (s.enteredAt ?? now) + config[cfgKey(s.subtes)].durationMin * 60_000;
+      const deadline = mode === "resmi" && gdl ? gdl : (s.enteredAt ?? now) + config[cfgKey(s.subtes)].durationMin * 60_000;
       s.status = "DONE";
       s.exitedAt = now >= deadline ? deadline : now;
     } else if (s.status === "LOCKED") {

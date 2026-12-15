@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
-import { DEFAULT_EXAM_CONFIG } from "@/lib/config";
+import { DEFAULT_EXAM_CONFIG, examMode, type ExamMode } from "@/lib/config";
 
 export const GET = withAuth("ADMIN", async (req) => {
   const url = new URL(req.url);
@@ -76,6 +76,15 @@ export const POST = withAuth("ADMIN", async (req) => {
     const n = Math.floor(Number(v));
     return Number.isFinite(n) && n >= 0 ? n : fallback;
   };
+  // Mode: casual | ketat | resmi. Body.mode diutamakan; fallback ke body.strictMode (klien lama).
+  const mode: ExamMode =
+    body?.mode === "resmi" || body?.mode === "ketat" || body?.mode === "casual"
+      ? body.mode
+      : typeof body?.strictMode === "boolean"
+        ? body.strictMode
+          ? "ketat"
+          : "casual"
+        : examMode({ mode: baseConfig?.mode, strictMode: baseConfig?.strictMode });
   const config = {
     twk: {
       count: safeCount(baseConfig?.twk?.count, DEFAULT_EXAM_CONFIG.twk.count),
@@ -89,7 +98,9 @@ export const POST = withAuth("ADMIN", async (req) => {
       count: safeCount(baseConfig?.tkp?.count, DEFAULT_EXAM_CONFIG.tkp.count),
       durationMin: DEFAULT_EXAM_CONFIG.tkp.durationMin,
     },
-    strictMode: typeof body?.strictMode === "boolean" ? body.strictMode : Boolean(baseConfig.strictMode),
+    mode,
+    // Mode ketat & resmi memakai pengawasan fokus; kasual tidak.
+    strictMode: mode !== "casual",
   };
 
   // Bank soal aktif per subtes harus cukup untuk jumlah yang diminta (count 0 = subtes tidak dipakai).
