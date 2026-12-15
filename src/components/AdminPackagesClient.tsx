@@ -311,13 +311,18 @@ export default function AdminPackagesClient() {
                 <Input
                   id="pkg-price"
                   className="num h-10"
-                  type="number"
-                  min={0}
-                  step={1000}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="29900"
                   value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  onChange={(e) => setForm({ ...form, price: e.target.value.replace(/[^\d]/g, "").slice(0, 12) })}
                   required
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Tulis angka saja, mis. <span className="num">29900</span> (titik/koma otomatis diabaikan) → tampil{" "}
+                  <span className="num font-semibold text-foreground">{formatRupiah(Number(form.price || 0))}</span>
+                </p>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="pkg-quota">Kuota Tryout</Label>
