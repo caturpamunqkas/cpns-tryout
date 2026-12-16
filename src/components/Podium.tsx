@@ -175,8 +175,8 @@ export default function Podium({ entries }: { entries: PodiumEntry[] }) {
           projected.copy(a.point).project(camera);
           const px = (projected.x * 0.5 + 0.5) * w;
           const py = (-projected.y * 0.5 + 0.5) * h2;
-          const elW = el.offsetWidth || 108;
-          const elH = el.offsetHeight || 54;
+          const elW = el.offsetWidth || 90;
+          const elH = el.offsetHeight || 52;
           const clampedX = Math.max(elW / 2 + 6, Math.min(w - elW / 2 - 6, px));
           const clampedY = Math.max(0, Math.min(h2 - elH - 8, py + 8));
           el.style.transform = `translate3d(${Math.round(clampedX - elW / 2)}px, ${Math.round(clampedY)}px, 0)`;
@@ -252,13 +252,13 @@ export default function Podium({ entries }: { entries: PodiumEntry[] }) {
               if (el) labelRefs.current.set(e.rank, el);
               else labelRefs.current.delete(e.rank);
             }}
-            className="pointer-events-none absolute top-0 left-0 flex w-[108px] flex-col items-center gap-0.5 rounded-xl border border-border bg-card/95 px-2 py-1.5 text-center shadow-xs"
+            className="pointer-events-none absolute top-0 left-0 flex w-[84px] flex-col items-center gap-0.5 rounded-lg border border-border bg-card/95 px-1.5 py-1.5 text-center shadow-xs sm:w-[108px] sm:rounded-xl sm:px-2"
           >
-            <span className={`num rounded-full px-2 py-0.5 text-[10px] font-semibold ${LABEL_BADGE[e.rank] ?? ""}`}>
+            <span className={`num rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px] ${LABEL_BADGE[e.rank] ?? ""}`}>
               #{e.rank}
             </span>
-            <span className="line-clamp-1 text-[11px] leading-tight font-semibold text-foreground">{e.name}</span>
-            <span className="num text-sm leading-tight font-bold text-primary">{e.cumulative}</span>
+            <span className="line-clamp-1 text-[10px] leading-tight font-semibold text-foreground sm:text-[11px]">{e.name}</span>
+            <span className="num text-xs leading-tight font-bold text-primary sm:text-sm">{e.cumulative}</span>
           </div>
         ))}
       </div>
