@@ -70,6 +70,7 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
 
   return json({
     attemptId,
+    examId: attempt.examId,
     examTitle: attempt.exam.title,
     startedAt: attempt.startedAt,
     finishedAt: attempt.finishedAt,

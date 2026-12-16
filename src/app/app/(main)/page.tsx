@@ -7,7 +7,7 @@ import { PASSING } from "@/lib/config";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { examMode } from "@/lib/config";
 import { cookies } from "next/headers";
-import { ArrowRight, ChartLine, Lock, MessageSquare, Play, ShieldAlert, Sparkles, BookOpen } from "lucide-react";
+import { ArrowRight, ChartLine, Lock, MessageSquare, Play, ShieldAlert, Sparkles, BookOpen, Trophy } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -340,6 +340,13 @@ export default async function AppHome({
                       {isStrict ? "Mulai Mode Ketat" : "Mulai Tryout"}
                     </Link>
                   )}
+                  <Link
+                    href={`/app/tryout/${exam.id}/leaderboard`}
+                    className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <Trophy className="size-3.5" aria-hidden />
+                    Papan Peringkat
+                  </Link>
                 </CardContent>
               </Card>
             );

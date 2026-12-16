@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Clock, Eye, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Check, Clock, Eye, ShieldCheck, Sparkles, Trophy, X } from "lucide-react";
 import Markdown from "@/components/Markdown";
 import ScoreBars from "@/components/ScoreBars";
 import {
@@ -21,6 +21,7 @@ import { SUBTES_MAX } from "@/lib/config";
 
 interface ResultData {
   attemptId: number;
+  examId: number;
   examTitle: string;
   startedAt: string;
   finishedAt: string;
@@ -57,6 +58,12 @@ const SUBTES_BG: Record<string, string> = { TWK: "bg-twk", TIU: "bg-tiu", TKP: "
 export default function ResultClient({ attemptId }: { attemptId: number }) {
   const [data, setData] = useState<ResultData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lb, setLb] = useState<{
+    examId: number;
+    total: number;
+    viewerRank: number;
+    viewerPercentile: number | null;
+  } | null>(null);
   const [filter, setFilter] = useState<"all" | "wrong" | "slow" | "doubt">("all");
   const focusStats = useSyncExternalStore(
     subscribeFocusStats,
@@ -74,6 +81,24 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
       setData(await res.json());
     })();
   }, [attemptId]);
+
+  // Posisi di papan peringkat — gagal tidak boleh memblokir hasil.
+  const examId = data?.examId;
+  useEffect(() => {
+    if (!examId) return;
+    let alive = true;
+    fetch(`/api/exams/${examId}/leaderboard`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (alive && d && typeof d.viewerRank === "number") {
+          setLb({ examId, total: d.total, viewerRank: d.viewerRank, viewerPercentile: d.viewerPercentile });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [examId]);
 
   const timeByCategory = useMemo(() => {
     if (!data) return [];
@@ -229,6 +254,40 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
       </Card>
 
       <ScoreBars scores={data.scores} />
+
+      {/* Posisi di papan peringkat */}
+      {lb && (
+        <Card className="rounded-xl border border-border bg-card p-4 ring-0">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-0">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
+                <Trophy className="size-5" aria-hidden />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-medium text-muted-foreground">Posisi kamu di papan peringkat</span>
+                <span className="text-sm text-foreground">
+                  Peringkat{" "}
+                  <span className="num text-lg font-bold text-primary">#{lb.viewerRank}</span> dari{" "}
+                  <span className="num font-semibold">{lb.total}</span> peserta
+                  {lb.viewerPercentile !== null && (
+                    <>
+                      {" "}
+                      · di atas <span className="num font-semibold">{lb.viewerPercentile}%</span> peserta
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+            <Link
+              href={`/app/tryout/${lb.examId}/leaderboard`}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "h-9 gap-2 bg-card" })}
+            >
+              <Trophy className="size-3.5" aria-hidden />
+              Lihat Papan Peringkat
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Ringkasan Durasi per Sub-Materi dari Telemetri Sesi Ini */}
       {timeByCategory.length > 0 && (

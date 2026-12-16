@@ -2,8 +2,9 @@ import { prisma } from "@/lib/db";
 import { getSessionFromRequest } from "@/lib/auth";
 import { startAttempt } from "@/lib/engine";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { cookies } from "next/headers";
-import { Timer, Lock, KeyRound, CalendarClock, ShieldAlert, ShieldCheck, Maximize2 } from "lucide-react";
+import { Timer, Lock, KeyRound, CalendarClock, ShieldAlert, ShieldCheck, Maximize2, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -209,6 +210,13 @@ export default async function NewAttemptPage({
           </CardFooter>
         </form>
       </Card>
+      <Link
+        href={`/app/tryout/${exam.id}/leaderboard`}
+        className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+      >
+        <Trophy className="size-3.5" aria-hidden />
+        Lihat Papan Peringkat
+      </Link>
     </div>
   );
 }
