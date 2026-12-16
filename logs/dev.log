@@ -2,31 +2,127 @@
 - Local:         http://192.168.100.70:3001
 - Network:       http://192.168.100.70:3001
 - Environments: .env
-✓ Ready in 1336ms
-✓ Running next.config.ts took 396ms
-⚠ Slow filesystem detected. The benchmark took 564ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
+✓ Ready in 2.1s
+✓ Running next.config.ts took 389ms
+⚠ Slow filesystem detected. The benchmark took 892ms. If /root/project/cpns-tryout/.next/dev is a network drive, consider moving it to a local folder.
 See more: https://nextjs.org/docs/app/guides/local-development
 - Cache Components enabled
 - Partial Prefetching enabled
 
 ○ Compiling /api/auth/login ...
- POST /api/auth/login 200 in 404ms (next.js: 151ms, application-code: 253ms)
-○ Compiling /api/admin/packages ...
- GET /api/admin/packages 200 in 28ms (next.js: 21ms, application-code: 7ms)
- POST /api/admin/packages 201 in 569ms (next.js: 0.7ms, application-code: 568ms)
-○ Compiling / ...
- GET / 200 in 1288ms (next.js: 328ms, application-code: 960ms)
- GET /api/admin/users?plan=all 200 in 59ms (next.js: 41ms, application-code: 18ms)
- POST /api/admin/vouchers 201 in 599ms (next.js: 33ms, application-code: 566ms)
- POST /api/admin/packages 409 in 11ms (next.js: 0.8ms, application-code: 10ms)
- GET /api/admin/packages 200 in 6ms (next.js: 0.8ms, application-code: 5ms)
- DELETE /api/admin/packages/2 409 in 675ms (next.js: 666ms, application-code: 8ms)
-✓ Compiled in 16.3s
-○ Compiling / ...
- GET / 200 in 1112ms (next.js: 103ms, application-code: 1009ms)
+ POST /api/auth/login 200 in 337ms (next.js: 221ms, application-code: 116ms)
+ POST /api/admin/users 201 in 375ms (next.js: 19ms, application-code: 356ms)
+○ Compiling /app/tryout/[id]/leaderboard ...
+⨯ TypeError: Cannot read properties of null (reading 'uid')
+    at AppMainLayout (src/app/app/(main)/layout.tsx:15:52)
+  13 |
+  14 |   const [user, activePkg, waUrl] = await Promise.all([
+> 15 |     prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+     |                                                    ^
+  16 |     prisma.userPackage.findFirst({
+  17 |       where: { userId: session!.uid, active: true },
+  18 |       orderBy: { activatedAt: "desc" }, {
+  digest: '200498835'
+}
+ GET /app/tryout/5/leaderboard 307 in 987ms (next.js: 237ms, generate-params: 521ms, application-code: 229ms)
+○ Compiling /login ...
+ GET /login 200 in 152ms (next.js: 48ms, application-code: 104ms)
+ GET /login 200 in 93ms (next.js: 1.6ms, application-code: 92ms)
+○ Compiling /api/public/whatsapp ...
+ POST /api/auth/login 200 in 357ms (next.js: 1.0ms, application-code: 356ms)
+ GET /api/public/whatsapp 200 in 138ms (next.js: 110ms, application-code: 28ms)
+ GET /api/public/whatsapp 200 in 6ms (next.js: 1.0ms, application-code: 5ms)
 [browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
 React will never use eval() in production mode 
- GET / 200 in 324ms (next.js: 1.0ms, application-code: 322ms)
 [browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
 React will never use eval() in production mode 
-[?25h
+ GET /api/public/whatsapp 200 in 5ms (next.js: 1.2ms, application-code: 4ms)
+ GET /api/public/whatsapp 200 in 9ms (next.js: 1.0ms, application-code: 8ms)
+⨯ TypeError: Cannot read properties of null (reading 'uid')
+    at AppMainLayout (src/app/app/(main)/layout.tsx:15:52)
+  13 |
+  14 |   const [user, activePkg, waUrl] = await Promise.all([
+> 15 |     prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+     |                                                    ^
+  16 |     prisma.userPackage.findFirst({
+  17 |       where: { userId: session!.uid, active: true },
+  18 |       orderBy: { activatedAt: "desc" }, {
+  digest: '200498835'
+}
+ GET /app/tryout/5/leaderboard 307 in 107ms (next.js: 1.1ms, generate-params: 15ms, application-code: 91ms)
+ GET /login 200 in 59ms (next.js: 0.9ms, application-code: 58ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/public/whatsapp 200 in 4ms (next.js: 0.7ms, application-code: 4ms)
+ GET /api/public/whatsapp 200 in 6ms (next.js: 1.5ms, application-code: 5ms)
+ GET /login 200 in 36ms (next.js: 0.8ms, application-code: 35ms)
+ GET /app/tryout/5/leaderboard 200 in 175ms (next.js: 1.1ms, generate-params: 16ms, application-code: 158ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/exams/5/leaderboard 200 in 601ms (next.js: 587ms, application-code: 14ms)
+ GET /api/exams/5/leaderboard 200 in 28ms (next.js: 15ms, application-code: 13ms)
+✓ Compiled in 561ms
+ GET /app/tryout/5/leaderboard 200 in 101ms (next.js: 5ms, generate-params: 16ms, application-code: 80ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/exams/5/leaderboard 200 in 34ms (next.js: 22ms, application-code: 11ms)
+ GET /api/exams/5/leaderboard 200 in 23ms (next.js: 0.9ms, application-code: 22ms)
+⨯ TypeError: Cannot read properties of null (reading 'uid')
+    at AppMainLayout (src/app/app/(main)/layout.tsx:15:52)
+  13 |
+  14 |   const [user, activePkg, waUrl] = await Promise.all([
+> 15 |     prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+     |                                                    ^
+  16 |     prisma.userPackage.findFirst({
+  17 |       where: { userId: session!.uid, active: true },
+  18 |       orderBy: { activatedAt: "desc" }, {
+  digest: '200498835'
+}
+ GET /login 200 in 39ms (next.js: 0.6ms, application-code: 38ms)
+ GET /app/tryout/5/leaderboard 307 in 2.6s (next.js: 1.4ms, generate-params: 22ms, application-code: 2.6s)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/public/whatsapp 200 in 5ms (next.js: 0.7ms, application-code: 5ms)
+ GET /api/public/whatsapp 200 in 3ms (next.js: 0.7ms, application-code: 2ms)
+ GET /login 200 in 45ms (next.js: 0.8ms, application-code: 44ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/public/whatsapp 200 in 8ms (next.js: 1.0ms, application-code: 7ms)
+ GET /api/public/whatsapp 200 in 5ms (next.js: 0.6ms, application-code: 4ms)
+ POST /api/auth/login 200 in 46ms (next.js: 0.7ms, application-code: 45ms)
+ GET /app 200 in 96ms (next.js: 15ms, application-code: 80ms)
+ GET /app/tryout/5/leaderboard 200 in 194ms (next.js: 3ms, generate-params: 17ms, application-code: 173ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/exams/5/leaderboard 200 in 26ms (next.js: 16ms, application-code: 9ms)
+ GET /api/exams/5/leaderboard 200 in 15ms (next.js: 0.6ms, application-code: 15ms)
+⨯ TypeError: Cannot read properties of null (reading 'uid')
+    at AppMainLayout (src/app/app/(main)/layout.tsx:15:52)
+  13 |
+  14 |   const [user, activePkg, waUrl] = await Promise.all([
+> 15 |     prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+     |                                                    ^
+  16 |     prisma.userPackage.findFirst({
+  17 |       where: { userId: session!.uid, active: true },
+  18 |       orderBy: { activatedAt: "desc" }, {
+  digest: '200498835'
+}
+ GET /app/tryout/5/leaderboard 307 in 188ms (next.js: 2ms, generate-params: 15ms, application-code: 170ms)
+ GET /login 200 in 69ms (next.js: 0.6ms, application-code: 68ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/public/whatsapp 200 in 8ms (next.js: 1.8ms, application-code: 7ms)
+ GET /api/public/whatsapp 200 in 6ms (next.js: 0.5ms, application-code: 5ms)
+ POST /api/auth/login 200 in 51ms (next.js: 0.6ms, application-code: 50ms)
+ GET /app 200 in 96ms (next.js: 1.1ms, application-code: 95ms)
+ GET /app/tryout/5/leaderboard 200 in 100ms (next.js: 0.8ms, generate-params: 16ms, application-code: 84ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/exams/5/leaderboard 200 in 35ms (next.js: 19ms, application-code: 16ms)
+ GET /api/exams/5/leaderboard 200 in 20ms (next.js: 0.6ms, application-code: 19ms)
+✓ Compiled in 41ms
+ GET /app/tryout/5/leaderboard 200 in 254ms (next.js: 2ms, generate-params: 14ms, application-code: 238ms)
+[browser] eval() is not supported in this environment. If this page was served with a `Content-Security-Policy` header, make sure that `unsafe-eval` is included. React requires eval() in development mode for various debugging features like reconstructing callstacks from a different environment.
+React will never use eval() in production mode 
+ GET /api/exams/5/leaderboard 200 in 40ms (next.js: 17ms, application-code: 23ms)
+ GET /api/exams/5/leaderboard 200 in 24ms (next.js: 0.6ms, application-code: 24ms)

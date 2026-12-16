@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { LeaderboardResult, LeaderboardRow } from "@/lib/leaderboard";
+import Podium from "@/components/Podium";
 
 function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "—";
@@ -24,7 +25,20 @@ function formatDuration(ms: number): string {
 function Row({ r }: { r: LeaderboardRow }) {
   return (
     <TableRow className={cn(r.isMe && "bg-accent hover:bg-accent")}>
-      <TableCell className="num w-12 text-sm font-semibold text-foreground">#{r.rank}</TableCell>
+      <TableCell className="w-14">
+        <span className="flex items-center gap-1.5">
+          {r.rank <= 3 && (
+            <Trophy
+              className={cn(
+                "size-3.5 shrink-0",
+                r.rank === 1 ? "text-[#C89A2B]" : r.rank === 2 ? "text-[#7C8BA1]" : "text-[#B87333]"
+              )}
+              aria-hidden
+            />
+          )}
+          <span className="num text-sm font-semibold text-foreground">#{r.rank}</span>
+        </span>
+      </TableCell>
       <TableCell className="text-sm font-medium text-foreground">
         <span className="flex items-center gap-1.5">
           {r.name}
@@ -166,6 +180,14 @@ export default function LeaderboardClient({ examId, examTitle }: { examId: numbe
                 </div>
               </CardContent>
             </Card>
+          )}
+
+          {data.total > 0 && (
+            <Podium
+              entries={data.rows
+                .filter((r) => r.rank <= 3)
+                .map((r) => ({ rank: r.rank, name: r.name, cumulative: r.cumulative }))}
+            />
           )}
 
           <Card className="rounded-xl border border-border bg-card p-0 ring-0">
