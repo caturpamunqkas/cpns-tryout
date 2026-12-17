@@ -10,7 +10,13 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
   const name = safeMediaName(params.name ?? "");
   if (!name) return err("nama file tidak valid", 400);
 
-  const allowed = await canUseFeature(prisma, session.uid, "answer_key");
+  // Admin (preview bank soal) & peserta yang punya paket boleh melihat gambar soal,
+  // termasuk opsi jawaban bergambar — jangan terikat fitur answer_key agar soal bergambar
+  // tetap tampil di runner untuk semua paket.
+  const allowed =
+    session.role === "ADMIN" ||
+    (await canUseFeature(prisma, session.uid, "answer_key")) ||
+    (await prisma.userPackage.count({ where: { userId: session.uid } })) > 0;
   if (!allowed) return err("Akses ditolak", 403);
 
   try {
