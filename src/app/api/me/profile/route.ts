@@ -24,9 +24,13 @@ export const PATCH = withAuth("PESERTA", async (req, { session }) => {
   }
 
   if (newPassword) {
-    if (!currentPassword) return err("Password lama wajib diisi untuk ganti password", 400);
-    if (!(await verifyPassword(currentPassword, user.passwordHash))) {
-      return err("Password lama salah", 403);
+    // Akun hasil login Google belum punya password — boleh langsung membuat password baru.
+    const hasPassword = Boolean(user.passwordHash);
+    if (hasPassword) {
+      if (!currentPassword) return err("Password lama wajib diisi untuk ganti password", 400);
+      if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+        return err("Password lama salah", 403);
+      }
     }
     if (newPassword.length < 8) return err("Password baru minimal 8 karakter", 400);
     if (newPassword.length > 128) return err("Password baru maksimal 128 karakter", 400);

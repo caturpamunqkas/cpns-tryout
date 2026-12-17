@@ -27,7 +27,10 @@ enum AttemptStatus {
 model User {
   id           Int         @id @default(autoincrement())
   email        String      @unique
-  passwordHash String
+  /** Null untuk akun yang hanya login lewat Google. */
+  passwordHash String?
+  /** Google account id (sub) — terhubung saat login/daftar via Google. */
+  googleId     String?     @unique
   name         String
   role         Role        @default(PESERTA)
   createdAt    DateTime    @default(now())

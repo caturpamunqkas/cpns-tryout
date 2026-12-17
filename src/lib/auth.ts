@@ -22,7 +22,8 @@ export async function hashPassword(pw: string): Promise<string> {
   return `${salt}:${hash}`;
 }
 
-export async function verifyPassword(pw: string, stored: string): Promise<boolean> {
+export async function verifyPassword(pw: string, stored: string | null): Promise<boolean> {
+  if (!stored) return false; // akun khusus Google tanpa password
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
   const candidate = scryptSync(pw, salt, 64);

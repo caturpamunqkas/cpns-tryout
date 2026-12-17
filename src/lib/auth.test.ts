@@ -29,4 +29,9 @@ describe("auth", () => {
     expect(await getSessionFromRequest(req)).toBeNull();
     process.env.AUTH_SECRET = "secret-A";
   });
+
+  test("akun tanpa password (login Google) -> verifyPassword selalu false", async () => {
+    expect(await verifyPassword("apa-saja", null)).toBe(false);
+    expect(await verifyPassword("", null)).toBe(false);
+  });
 });
