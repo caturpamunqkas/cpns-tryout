@@ -869,7 +869,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
                         <img
                           src={`/api/media/questions/${o.image}`}
                           alt={`Gambar pilihan ${o.key}`}
-                          className="max-h-32 w-auto max-w-full rounded-lg border border-border bg-card object-contain"
+                          className="max-h-32 w-auto max-w-full self-start rounded-lg border border-border bg-card object-contain"
                         />
                       )}
                     </span>

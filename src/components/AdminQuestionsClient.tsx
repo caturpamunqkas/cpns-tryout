@@ -523,7 +523,7 @@ export default function AdminQuestionsClient() {
                           <img
                             src={`/api/media/questions/${o.image}`}
                             alt={`Gambar pilihan ${o.key}`}
-                            className="max-h-28 w-auto max-w-full rounded-md border border-border bg-card object-contain"
+                            className="max-h-24 w-auto max-w-full self-start rounded-md border border-border bg-card object-contain"
                           />
                         )}
                       </span>
