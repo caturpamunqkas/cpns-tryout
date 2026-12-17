@@ -24,6 +24,8 @@ export interface CsvRow {
   answerKey?: string;
   optionScores?: Record<string, number>;
   discussionMd?: string;
+  /** Soal HOTS (kolom `hots`: ya/1/true). */
+  hots: boolean;
 }
 
 export interface RowError {
@@ -136,6 +138,7 @@ export function parseQuestionsCsv(csv: string): ParseResult {
       answerKey,
       optionScores,
       discussionMd: (d.discussion_md ?? "").trim() || undefined,
+      hots: /^(1|y|ya|yes|true|hots)$/i.test((d.hots ?? "").trim()),
     });
   });
 
@@ -189,6 +192,7 @@ export async function importQuestions(
         answerKey: row.answerKey,
         optionScores: row.optionScores ? JSON.stringify(row.optionScores) : null,
         discussionMd: row.discussionMd,
+        hots: row.hots,
         contentHash: hash,
       },
     });

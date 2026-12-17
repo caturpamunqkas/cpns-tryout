@@ -23,6 +23,9 @@ export const GET = withAuth("ADMIN", async (req) => {
   } else if (statusParam === "INACTIVE") {
     where.active = false;
   }
+  if (url.searchParams.get("hots") === "1") {
+    where.hots = true;
+  }
   if (q) {
     const cleanId = Number(q.replace(/^#/, ""));
     const orFilters: Prisma.QuestionWhereInput[] = [
@@ -36,7 +39,7 @@ export const GET = withAuth("ADMIN", async (req) => {
     where.OR = orFilters;
   }
 
-  const [total, questions, subtesCounts, activeCount, inactiveCount] = await Promise.all([
+  const [total, questions, subtesCounts, activeCount, inactiveCount, hotsCountActive] = await Promise.all([
     prisma.question.count({ where }),
     prisma.question.findMany({
       where,
@@ -54,6 +57,7 @@ export const GET = withAuth("ADMIN", async (req) => {
         answerKey: true,
         optionScores: true,
         discussionMd: true,
+        hots: true,
         active: true,
       },
     }),
@@ -63,6 +67,7 @@ export const GET = withAuth("ADMIN", async (req) => {
     }),
     prisma.question.count({ where: { active: true } }),
     prisma.question.count({ where: { active: false } }),
+    prisma.question.count({ where: { hots: true, active: true } }),
   ]);
 
   const counts = {
@@ -72,6 +77,7 @@ export const GET = withAuth("ADMIN", async (req) => {
     TKP: 0,
     ACTIVE: activeCount,
     INACTIVE: inactiveCount,
+    HOTS: hotsCountActive,
   };
   for (const row of subtesCounts) {
     if (row.subtes === "TWK") counts.TWK = row._count._all;

@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/ui/pagination";
-import { DEFAULT_EXAM_CONFIG, examMode, type ExamMode } from "@/lib/config";
+import { DEFAULT_EXAM_CONFIG, examMode, hotsCount, type ExamMode } from "@/lib/config";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ interface ExamRow {
     tkp: { count: number; durationMin: number };
     strictMode?: boolean;
     mode?: ExamMode;
+    hotsPercent?: number;
   };
 }
 
@@ -63,6 +64,7 @@ export default function AdminExamsClient() {
   const [countTwk, setCountTwk] = useState(DEFAULT_EXAM_CONFIG.twk.count);
   const [countTiu, setCountTiu] = useState(DEFAULT_EXAM_CONFIG.tiu.count);
   const [countTkp, setCountTkp] = useState(DEFAULT_EXAM_CONFIG.tkp.count);
+  const [hotsPercent, setHotsPercent] = useState(0);
 
   // Modal Pengaturan Tryout
   const [editing, setEditing] = useState<ExamRow | null>(null);
@@ -70,6 +72,7 @@ export default function AdminExamsClient() {
   const [closesAt, setClosesAt] = useState("");
   const [accessCode, setAccessCode] = useState("");
   const [editMode, setEditMode] = useState<ExamMode>("casual");
+  const [editHotsPercent, setEditHotsPercent] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -132,6 +135,7 @@ export default function AdminExamsClient() {
           twk: { ...DEFAULT_EXAM_CONFIG.twk, count: countTwk },
           tiu: { ...DEFAULT_EXAM_CONFIG.tiu, count: countTiu },
           tkp: { ...DEFAULT_EXAM_CONFIG.tkp, count: countTkp },
+          hotsPercent,
         },
       }),
     });
@@ -149,6 +153,7 @@ export default function AdminExamsClient() {
     setCountTwk(DEFAULT_EXAM_CONFIG.twk.count);
     setCountTiu(DEFAULT_EXAM_CONFIG.tiu.count);
     setCountTkp(DEFAULT_EXAM_CONFIG.tkp.count);
+    setHotsPercent(0);
     setCreateOpen(false);
     setPage(1);
     setReloadKey((k) => k + 1);
@@ -169,6 +174,7 @@ export default function AdminExamsClient() {
     setClosesAt(exam.closesAt ? toLocalInput(exam.closesAt) : "");
     setAccessCode(exam.accessCode ?? "");
     setEditMode(examMode(exam.config ?? {}));
+    setEditHotsPercent(exam.config?.hotsPercent ?? 0);
   }
 
   async function saveEvent() {
@@ -183,6 +189,7 @@ export default function AdminExamsClient() {
         closesAt: closesAt || null,
         accessCode: accessCode || null,
         mode: editMode,
+        hotsPercent: editHotsPercent,
       }),
     });
     setSaving(false);
@@ -305,8 +312,13 @@ export default function AdminExamsClient() {
                             </Badge>
                           )}
                         </div>
-                        <span className="num truncate text-xs text-muted-foreground">
+                        <span className="num flex flex-wrap items-center gap-1.5 truncate text-xs text-muted-foreground">
                           {e.slug} · {e.attempts} attempt
+                          {(e.config?.hotsPercent ?? 0) > 0 && (
+                            <Badge className="num border-0 bg-[#FBF3DC] font-semibold text-[#8A6A12]">
+                              HOTS {e.config.hotsPercent}%
+                            </Badge>
+                          )}
                         </span>
                       </div>
                     </TableCell>
@@ -499,6 +511,34 @@ export default function AdminExamsClient() {
               <p className="text-[11px] leading-snug text-muted-foreground">
                 Soal diacak dari bank sesuai subtes. Isi 0 untuk melewati subtes tersebut.
               </p>
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="hots-percent" className="text-xs font-semibold">
+                    Sisipkan soal HOTS (%)
+                  </Label>
+                  <span className="num text-xs font-semibold text-primary">
+                    {hotsPercent}% · ≈{hotsCount(countTwk, hotsPercent)}/{hotsCount(countTiu, hotsPercent)}/{hotsCount(countTkp, hotsPercent)} soal
+                  </span>
+                </div>
+                <Input
+                  id="hots-percent"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={5}
+                  className="num h-10"
+                  value={hotsPercent}
+                  onChange={(e) => setHotsPercent(Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))))}
+                />
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  Persentase soal HOTS per subtes (dibulatkan ke soal terdekat). Total HOTS untuk tryout ini ≈{" "}
+                  <strong className="num text-foreground">
+                    {hotsCount(countTwk, hotsPercent) + hotsCount(countTiu, hotsPercent) + hotsCount(countTkp, hotsPercent)}
+                  </strong>{" "}
+                  dari {countTwk + countTiu + countTkp} soal. Isi 0 = acak tanpa komposisi HOTS. Pastikan bank soal
+                  HOTS mencukupi tiap subtes.
+                </p>
+              </div>
             </div>
             <div className="flex flex-col gap-2">
               <Label>Mode Tryout</Label>
@@ -603,6 +643,21 @@ export default function AdminExamsClient() {
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="editHotsPercent" className="text-xs">
+                Sisipkan soal HOTS (%) — 0 = tanpa komposisi HOTS
+              </Label>
+              <Input
+                id="editHotsPercent"
+                type="number"
+                min={0}
+                max={100}
+                step={5}
+                className="num h-10"
+                value={editHotsPercent}
+                onChange={(e) => setEditHotsPercent(Math.min(100, Math.max(0, Math.round(Number(e.target.value) || 0))))}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="opensAt" className="text-xs">Dibuka (kosong = selalu)</Label>

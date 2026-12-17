@@ -42,6 +42,15 @@ export interface ExamConfig {
   strictMode?: boolean;
   /** Mode tryout: kasual (bebas), ketat (pengawasan fokus), resmi (SKD 674/2026). */
   mode?: ExamMode;
+  /** Persentase soal HOTS yang disisipkan per subtes (0–100). Kosong/0 = tanpa HOTS. */
+  hotsPercent?: number;
+}
+
+/** Jumlah soal HOTS untuk `count` soal pada persentase tertentu (dibulatkan). */
+export function hotsCount(count: number, percent?: number): number {
+  const p = Math.min(100, Math.max(0, Number(percent) || 0));
+  const n = Math.round((count * p) / 100);
+  return Math.max(0, Math.min(count, n));
 }
 
 /** Mode efektif: utamakan `mode`, fallback ke `strictMode` lama. */

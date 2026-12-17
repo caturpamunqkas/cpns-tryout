@@ -155,6 +155,25 @@ describe("template contoh + opsi jawaban bergambar", () => {
     ]);
     expect(rows[2].options.every((o) => o.text === "")).toBe(true);
     expect(rows[2].optionScores).toEqual({ A: 5, B: 4, C: 3, D: 2, E: 1 });
+    expect(rows.map((r) => r.hots)).toEqual([false, true, true]);
+  });
+
+  test("kolom hots 'ya'/'1'/'true' tersimpan, kosong/'tidak' = false", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "csvhots-"));
+    try {
+      const csv = [
+        "subtes,category,content_md,option_a,option_b,option_c,option_d,option_e,answer_key,hots",
+        "TWK,H,Soal HOTS satu,a,b,c,d,e,A,ya",
+        "TWK,H,Soal biasa,a,b,c,d,e,A,tidak",
+        "TWK,H,Soal HOTS dua,a,b,c,d,e,A,1",
+      ].join("\n");
+      const res = await importQuestions(prisma, csv, dir);
+      expect(res.inserted).toBe(3);
+      const rows = await prisma.question.findMany({ where: { contentMd: { in: ["Soal HOTS satu", "Soal biasa", "Soal HOTS dua"] } }, orderBy: { id: "asc" } });
+      expect(rows.map((r) => r.hots)).toEqual([true, false, true]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("opsi tanpa teks dan tanpa gambar -> error options", () => {

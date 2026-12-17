@@ -10,6 +10,7 @@ export const PATCH = withAuth("ADMIN", async (req, { params }) => {
 
   const data: Record<string, unknown> = {};
   if (typeof body?.active === "boolean") data.active = body.active;
+  if (typeof body?.hots === "boolean") data.hots = body.hots;
   if (typeof body?.category === "string" && body.category.trim()) data.category = body.category.trim();
   if (typeof body?.contentMd === "string" && body.contentMd.trim()) data.contentMd = body.contentMd;
   if (Object.keys(data).length === 0) return err("Tidak ada perubahan", 400);

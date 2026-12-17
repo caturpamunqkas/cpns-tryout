@@ -91,6 +91,8 @@ model Question {
   answerKey     String? // A-E untuk TWK/TIU
   optionScores  String? // JSON {"A":5,...} untuk TKP
   discussionMd  String?
+  /** Soal HOTS (Higher Order Thinking Skills) — dipakai untuk komposisi HOTS pada tryout. */
+  hots          Boolean  @default(false)
   active        Boolean  @default(true)
   contentHash   String // sha256(subtes+category+contentMd) untuk dedup import
   createdAt     DateTime @default(now())

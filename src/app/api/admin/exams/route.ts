@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { json, err, withAuth } from "@/lib/api";
-import { DEFAULT_EXAM_CONFIG, examMode, type ExamMode } from "@/lib/config";
+import { DEFAULT_EXAM_CONFIG, examMode, hotsCount, type ExamMode } from "@/lib/config";
 
 export const GET = withAuth("ADMIN", async (req) => {
   const url = new URL(req.url);
@@ -85,6 +85,9 @@ export const POST = withAuth("ADMIN", async (req) => {
           ? "ketat"
           : "casual"
         : examMode({ mode: baseConfig?.mode, strictMode: baseConfig?.strictMode });
+  const hotsPercent = Math.round(
+    Math.min(100, Math.max(0, Number(baseConfig?.hotsPercent) || 0))
+  );
   const config = {
     twk: {
       count: safeCount(baseConfig?.twk?.count, DEFAULT_EXAM_CONFIG.twk.count),
@@ -101,22 +104,39 @@ export const POST = withAuth("ADMIN", async (req) => {
     mode,
     // Mode ketat & resmi memakai pengawasan fokus; kasual tidak.
     strictMode: mode !== "casual",
+    ...(hotsPercent > 0 ? { hotsPercent } : {}),
   };
 
   // Bank soal aktif per subtes harus cukup untuk jumlah yang diminta (count 0 = subtes tidak dipakai).
   const activeCount = await prisma.question.groupBy({
-    by: ["subtes"],
+    by: ["subtes", "hots"],
     where: { active: true },
     _count: { _all: true },
   });
-  const available: Record<string, number> = {};
-  for (const row of activeCount) available[row.subtes] = row._count._all;
+  const available: Record<string, { total: number; hots: number }> = {};
+  for (const row of activeCount) {
+    const a = (available[row.subtes] ??= { total: 0, hots: 0 });
+    a.total += row._count._all;
+    if (row.hots) a.hots += row._count._all;
+  }
   for (const k of ["twk", "tiu", "tkp"] as const) {
     const need = config[k].count;
     if (need === 0) continue; // subtes tidak dipakai di tryout ini
-    const have = available[k.toUpperCase()] ?? 0;
+    const sub = k.toUpperCase();
+    const have = available[sub]?.total ?? 0;
     if (have < need) {
-      return err(`Bank soal ${k.toUpperCase()} hanya ${have}, kurang untuk ${need} soal. Impor soal dulu atau kurangi jumlah.`, 409);
+      return err(`Bank soal ${sub} hanya ${have}, kurang untuk ${need} soal. Impor soal dulu atau kurangi jumlah.`, 409);
+    }
+    const needHots = hotsCount(need, hotsPercent);
+    if (needHots > 0) {
+      const hotsHave = available[sub]?.hots ?? 0;
+      if (hotsHave < needHots) {
+        return err(`${hotsPercent}% HOTS butuh ${needHots} soal HOTS ${sub}, tersedia baru ${hotsHave}. Tandai lebih banyak soal HOTS atau turunkan persentase.`, 409);
+      }
+      const nonHotsHave = have - hotsHave;
+      if (nonHotsHave < need - needHots) {
+        return err(`${hotsPercent}% HOTS untuk ${sub} butuh ${need - needHots} soal non-HOTS, tersedia ${nonHotsHave}.`, 409);
+      }
     }
   }
 

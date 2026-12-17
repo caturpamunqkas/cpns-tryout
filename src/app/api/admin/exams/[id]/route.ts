@@ -29,6 +29,14 @@ export const PATCH = withAuth("ADMIN", async (req, { params }) => {
       mode: body.strictMode ? "ketat" : "casual",
     });
   }
+  // Persentase HOTS (0 = nonaktifkan) — digabung ke config yang ada.
+  if (body?.hotsPercent !== undefined) {
+    const base = typeof data.config === "string" ? (JSON.parse(data.config) as Record<string, unknown>) : (JSON.parse(exam.config) as Record<string, unknown>);
+    const pct = Math.round(Math.min(100, Math.max(0, Number(body.hotsPercent) || 0)));
+    if (pct > 0) base.hotsPercent = pct;
+    else delete base.hotsPercent;
+    data.config = JSON.stringify(base);
+  }
   // Event tryout: jendela waktu + kode akses (null = hapus)
   if ("opensAt" in body) data.opensAt = body.opensAt ? new Date(body.opensAt as string) : null;
   if ("closesAt" in body) data.closesAt = body.closesAt ? new Date(body.closesAt as string) : null;

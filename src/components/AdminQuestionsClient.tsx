@@ -29,6 +29,7 @@ interface QRow {
   contentMd: string;
   images: string[];
   options: { key: string; text: string; image?: string }[];
+  hots: boolean;
   answerKey: string | null;
   optionScores: Record<string, number> | null;
   discussionMd: string | null;
@@ -49,10 +50,11 @@ const SUBTES_BADGE: Record<string, string> = {
 export default function AdminQuestionsClient() {
   const [questions, setQuestions] = useState<QRow[]>([]);
   const [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState({ ALL: 0, TWK: 0, TIU: 0, TKP: 0, ACTIVE: 0, INACTIVE: 0 });
+  const [counts, setCounts] = useState({ ALL: 0, TWK: 0, TIU: 0, TKP: 0, ACTIVE: 0, INACTIVE: 0, HOTS: 0 });
   const [page, setPage] = useState(1);
   const [subtesFilter, setSubtesFilter] = useState<"ALL" | "TWK" | "TIU" | "TKP">("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [hotsFilter, setHotsFilter] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -68,6 +70,7 @@ export default function AdminQuestionsClient() {
   const [editing, setEditing] = useState<QRow | null>(null);
   const [editCat, setEditCat] = useState("");
   const [editContent, setEditContent] = useState("");
+  const [editHots, setEditHots] = useState(false);
   const [deleting, setDeleting] = useState<QRow | null>(null);
   const [delErr, setDelErr] = useState<string | null>(null);
   const [viewing, setViewing] = useState<QRow | null>(null);
@@ -87,6 +90,7 @@ export default function AdminQuestionsClient() {
       page: String(page),
       subtes: subtesFilter,
       status: statusFilter,
+      ...(hotsFilter ? { hots: "1" } : {}),
     });
     if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
 
@@ -103,7 +107,7 @@ export default function AdminQuestionsClient() {
         if (err?.name !== "AbortError") throw err;
       });
     return () => controller.abort();
-  }, [page, subtesFilter, statusFilter, debouncedSearch, reloadKey]);
+  }, [page, subtesFilter, statusFilter, hotsFilter, debouncedSearch, reloadKey]);
 
   async function toggleActive(q: QRow) {
     await fetch(`/api/admin/questions/${q.id}`, {
@@ -119,7 +123,7 @@ export default function AdminQuestionsClient() {
     await fetch(`/api/admin/questions/${editing.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ category: editCat, contentMd: editContent }),
+      body: JSON.stringify({ category: editCat, contentMd: editContent, hots: editHots }),
     });
     setEditing(null);
     setReloadKey((k) => k + 1);
@@ -246,6 +250,22 @@ export default function AdminQuestionsClient() {
               </button>
             ))}
 
+            <button
+              type="button"
+              onClick={() => {
+                setHotsFilter((v) => !v);
+                setPage(1);
+              }}
+              className={cn(
+                "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                hotsFilter
+                  ? "border-[#E7D28A] bg-[#FBF3DC] text-[#8A6A12]"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              )}
+            >
+              HOTS ({counts.HOTS})
+            </button>
+
             <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
 
             {(
@@ -312,9 +332,16 @@ export default function AdminQuestionsClient() {
                     </TableCell>
                     <TableCell>
                       <div className="flex max-w-[170px] flex-col gap-1">
-                        <Badge className={cn("w-fit border-0 font-semibold", SUBTES_BADGE[q.subtes] ?? "bg-secondary")}>
-                          {q.subtes}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          <Badge className={cn("w-fit border-0 font-semibold", SUBTES_BADGE[q.subtes] ?? "bg-secondary")}>
+                            {q.subtes}
+                          </Badge>
+                          {q.hots && (
+                            <Badge className="border-0 bg-[#FBF3DC] px-1.5 text-[10px] font-semibold text-[#8A6A12]">
+                              HOTS
+                            </Badge>
+                          )}
+                        </div>
                         <span className="truncate text-xs font-medium text-muted-foreground" title={q.category}>
                           {q.category}
                           {q.subcategory ? ` · ${q.subcategory}` : ""}
@@ -467,7 +494,7 @@ export default function AdminQuestionsClient() {
               </div>
               <span className="num text-[11px] leading-relaxed">
                 subtes, category, subcategory, content_md, images, option_a..option_e, option_image_a..option_image_e,
-                answer_key, option_scores, discussion_md
+                answer_key, option_scores, discussion_md, hots (ya/tidak — opsional)
               </span>
             </div>
 
@@ -491,6 +518,9 @@ export default function AdminQuestionsClient() {
             <div className="flex flex-wrap items-center gap-2">
               <DialogTitle className="text-sm font-semibold">Soal #{viewing?.id}</DialogTitle>
               <Badge className={cn("border-0", SUBTES_BADGE[viewing?.subtes ?? ""] ?? "bg-secondary")}>{viewing?.subtes}</Badge>
+              {viewing?.hots && (
+                <Badge className="border-0 bg-[#FBF3DC] text-[#8A6A12]">HOTS</Badge>
+              )}
               <Badge variant="secondary" className="border-0">
                 {viewing?.category}
                 {viewing?.subcategory ? ` · ${viewing.subcategory}` : ""}
@@ -562,6 +592,7 @@ export default function AdminQuestionsClient() {
                   setEditing(viewing);
                   setEditCat(viewing.category);
                   setEditContent(viewing.contentMd);
+                  setEditHots(viewing.hots);
                 }
                 setViewing(null);
               }}
@@ -595,6 +626,16 @@ export default function AdminQuestionsClient() {
                 onChange={(e) => setEditContent(e.target.value)}
               />
             </div>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs">
+              <input
+                type="checkbox"
+                checked={editHots}
+                onChange={(e) => setEditHots(e.target.checked)}
+                className="size-4 accent-[#B45309]"
+              />
+              <span className="font-semibold text-foreground">Tandai soal HOTS</span>
+              <span className="text-muted-foreground">(Higher Order Thinking Skills)</span>
+            </label>
             <DialogFooter className="gap-2">
               <Button variant="ghost" onClick={() => setEditing(null)}>Batal</Button>
               <Button onClick={saveEdit}>Simpan</Button>
