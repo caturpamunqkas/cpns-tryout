@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { readFileSync } from "node:fs";
 import { parseQuestionsCsv, importQuestions } from "./csv-import";
 
 const prisma = new PrismaClient();
@@ -131,6 +132,60 @@ describe("importQuestions", () => {
       const q = await prisma.question.findFirst({ where: { subtes: "TKP" } });
       expect(JSON.parse(q!.optionScores!)).toEqual({ A: 2, B: 5, C: 3, D: 1, E: 4 });
       expect(q!.discussionMd).toBe("Pembahasan TKP");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("template contoh + opsi jawaban bergambar", () => {
+  test("file contoh-bank-soal.csv valid: TWK, TIU bergambar, TKP opsi gambar", () => {
+    const csv = readFileSync(join(process.cwd(), "public/templates/contoh-bank-soal.csv"), "utf8");
+    const { rows, errors } = parseQuestionsCsv(csv);
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => r.subtes)).toEqual(["TWK", "TIU", "TKP"]);
+    expect(rows[1].images).toEqual(["contoh-soal-grafik.svg"]);
+    expect(rows[2].images).toEqual(["contoh-soal-tkp.svg"]);
+    expect(rows[2].options.map((o) => o.image)).toEqual([
+      "contoh-opsi-a.svg",
+      "contoh-opsi-b.svg",
+      "contoh-opsi-c.svg",
+      "contoh-opsi-d.svg",
+      "contoh-opsi-e.svg",
+    ]);
+    expect(rows[2].options.every((o) => o.text === "")).toBe(true);
+    expect(rows[2].optionScores).toEqual({ A: 5, B: 4, C: 3, D: 2, E: 1 });
+  });
+
+  test("opsi tanpa teks dan tanpa gambar -> error options", () => {
+    const csv = [
+      "subtes,category,content_md,option_a,option_b,option_c,option_d,option_e,option_image_a,answer_key",
+      "TWK,K,Soal,a,b,c,d,,gambar-a.png,A",
+    ].join("\n");
+    const { errors } = parseQuestionsCsv(csv);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].field).toBe("options");
+  });
+
+  test("import menyimpan opsi bergambar & melaporkan gambar opsi yang hilang", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "csvimp-"));
+    try {
+      writeFileSync(join(dir, "opt-a.png"), "x");
+      writeFileSync(join(dir, "opt-b.png"), "x");
+      const csv = [
+        "subtes,category,content_md,option_a,option_b,option_c,option_d,option_e,option_image_a,option_image_b,option_image_c,option_image_d,option_image_e,option_scores",
+        "TKP,K,Soal situasi,label a,label b,label c,label d,label e,opt-a.png,,,,,5;4;3;2;1",
+        "TKP,K,Soal situasi dua,label a,label b,label c,label d,label e,missing.png,,,,,5;4;3;2;1",
+      ].join("\n");
+      const res = await importQuestions(prisma, csv, dir);
+      expect(res.inserted).toBe(1);
+      expect(res.errors).toHaveLength(1);
+      expect(res.errors[0].field).toBe("images");
+      expect(res.errors[0].message).toContain("missing.png");
+      const q = await prisma.question.findFirst({ where: { subtes: "TKP" } });
+      const opts = JSON.parse(q!.options) as { key: string; text: string; image?: string }[];
+      expect(opts[0]).toEqual({ key: "A", text: "label a", image: "opt-a.png" });
+      expect(opts[1].image).toBeUndefined();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

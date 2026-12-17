@@ -9,6 +9,8 @@ import type { PrismaTx } from "./db";
 export interface CsvOption {
   key: string;
   text: string;
+  /** Nama file gambar opsi (di folder yang sama dengan gambar soal), opsional. */
+  image?: string;
 }
 
 export interface CsvRow {
@@ -86,12 +88,17 @@ export function parseQuestionsCsv(csv: string): ParseResult {
       ok = false;
     }
 
-    const options: CsvOption[] = OPTION_KEYS.map((k) => ({
-      key: k,
-      text: (d[`option_${k.toLowerCase()}`] ?? "").trim(),
-    }));
-    if (options.some((o) => !o.text)) {
-      errors.push({ row: rowNo, field: "options", message: "Ada pilihan jawaban kosong (A-E wajib terisi)" });
+    const options: CsvOption[] = OPTION_KEYS.map((k) => {
+      const text = (d[`option_${k.toLowerCase()}`] ?? "").trim();
+      const image = (d[`option_image_${k.toLowerCase()}`] ?? "").trim();
+      return image ? { key: k, text, image } : { key: k, text };
+    });
+    if (options.some((o) => !o.text && !o.image)) {
+      errors.push({
+        row: rowNo,
+        field: "options",
+        message: "Ada pilihan jawaban kosong (A-E wajib berisi teks atau gambar)",
+      });
       ok = false;
     }
 
@@ -146,7 +153,8 @@ export async function importQuestions(
   const imageErrors: RowError[] = [];
   const validRows: CsvRow[] = [];
   for (const row of rows) {
-    const missing = row.images.filter((img) => !existsSync(join(imageDir, img)));
+    const allFiles = [...row.images, ...row.options.map((o) => o.image).filter((x): x is string => Boolean(x))];
+    const missing = [...new Set(allFiles)].filter((img) => !existsSync(join(imageDir, img)));
     if (missing.length > 0) {
       imageErrors.push({ row: row.row, field: "images", message: `File gambar tidak ditemukan: ${missing.join(", ")}` });
     } else {

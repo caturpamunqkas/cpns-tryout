@@ -40,7 +40,7 @@ interface ResultData {
     category: string;
     contentMd: string;
     images: string[];
-    options: { key: string; text: string }[];
+    options: { key: string; text: string; image?: string }[];
     yourChoice: string | null;
     earnedScore: number;
     maxScore: number;
@@ -420,7 +420,17 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
                       }`}
                     >
                       <span className="text-xs font-semibold text-muted-foreground">{o.key}.</span>
-                      <span className="min-w-0 flex-1">{o.text}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        {o.text && <span>{o.text}</span>}
+                        {o.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/media/questions/${o.image}`}
+                            alt={`Gambar pilihan ${o.key}`}
+                            className="max-h-28 w-auto max-w-full rounded-md border border-border bg-card object-contain"
+                          />
+                        )}
+                      </span>
                       {own && (
                         <Badge variant="secondary" className="bg-accent text-[#1D4ED8]">
                           Jawabanmu

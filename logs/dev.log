@@ -126,3 +126,4 @@ React will never use eval() in production mode
 React will never use eval() in production mode 
  GET /api/exams/5/leaderboard 200 in 40ms (next.js: 17ms, application-code: 23ms)
  GET /api/exams/5/leaderboard 200 in 24ms (next.js: 0.6ms, application-code: 24ms)
+[?25h

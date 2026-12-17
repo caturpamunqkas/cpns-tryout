@@ -87,7 +87,7 @@ export const GET = withAuth("ADMIN", async (req) => {
     questions: questions.map((item) => ({
       ...item,
       images: JSON.parse(item.images) as string[],
-      options: JSON.parse(item.options) as { key: string; text: string }[],
+      options: JSON.parse(item.options) as { key: string; text: string; image?: string }[],
       optionScores: item.optionScores ? (JSON.parse(item.optionScores) as Record<string, number>) : null,
     })),
   });

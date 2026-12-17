@@ -52,7 +52,7 @@ interface Question {
   subtes: string;
   contentMd: string;
   images: string[];
-  options: { key: string; text: string }[];
+  options: { key: string; text: string; image?: string }[];
   finalChoice: string | null;
   changeCount: number;
 }
@@ -862,7 +862,17 @@ export default function Runner({ attemptId }: { attemptId: number }) {
                     >
                       {o.key}
                     </span>
-                    <span className={cn("leading-relaxed", selected && "font-medium")}>{o.text}</span>
+                    <span className={cn("flex min-w-0 flex-col gap-2 leading-relaxed", selected && "font-medium")}>
+                      {o.text && <span>{o.text}</span>}
+                      {o.image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/media/questions/${o.image}`}
+                          alt={`Gambar pilihan ${o.key}`}
+                          className="max-h-32 w-auto max-w-full rounded-lg border border-border bg-card object-contain"
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}

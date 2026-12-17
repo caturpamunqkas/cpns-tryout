@@ -28,7 +28,7 @@ interface QRow {
   subcategory: string | null;
   contentMd: string;
   images: string[];
-  options: { key: string; text: string }[];
+  options: { key: string; text: string; image?: string }[];
   answerKey: string | null;
   optionScores: Record<string, number> | null;
   discussionMd: string | null;
@@ -420,7 +420,7 @@ export default function AdminQuestionsClient() {
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">Import Bank Soal via CSV</DialogTitle>
             <DialogDescription>
-              Unggah file CSV sesuai format existing (+ ZIP gambar opsional jika ada gambar pada soal).
+              Unggah CSV + ZIP gambar (untuk soal bergambar atau opsi jawaban bergambar).
             </DialogDescription>
           </DialogHeader>
 
@@ -454,14 +454,20 @@ export default function AdminQuestionsClient() {
             </div>
 
             <div className="flex flex-col gap-1.5 rounded-xl border border-[#BFDBFE] bg-accent-tint p-3.5 text-xs text-[#1E3A8A]">
-              <div className="flex items-center justify-between gap-2 font-semibold">
-                <span>Format Kolom CSV Existing</span>
-                <a href="/templates/questions-template.csv" download className="underline">
-                  Download Template CSV
-                </a>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                <span>Format Kolom CSV</span>
+                <span className="flex items-center gap-3">
+                  <a href="/templates/questions-template.csv" download className="underline">
+                    Template CSV
+                  </a>
+                  <a href="/templates/contoh-bank-soal.zip" download className="underline">
+                    Contoh + Gambar (ZIP)
+                  </a>
+                </span>
               </div>
               <span className="num text-[11px] leading-relaxed">
-                subtes, category, subcategory, content_md, images, option_a..option_e, answer_key, option_scores, discussion_md
+                subtes, category, subcategory, content_md, images, option_a..option_e, option_image_a..option_image_e,
+                answer_key, option_scores, discussion_md
               </span>
             </div>
 
@@ -510,7 +516,17 @@ export default function AdminQuestionsClient() {
                       }`}
                     >
                       <span className="shrink-0 text-xs font-semibold text-muted-foreground">{o.key}.</span>
-                      <span className="min-w-0 flex-1">{o.text}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        {o.text && <span>{o.text}</span>}
+                        {o.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/media/questions/${o.image}`}
+                            alt={`Gambar pilihan ${o.key}`}
+                            className="max-h-28 w-auto max-w-full rounded-md border border-border bg-card object-contain"
+                          />
+                        )}
+                      </span>
                       {isKey && <Badge className="shrink-0 border-0 bg-ok-soft text-ok">Kunci</Badge>}
                       {viewing?.subtes === "TKP" && score != null && (
                         <Badge variant="secondary" className="num shrink-0 border-0">
