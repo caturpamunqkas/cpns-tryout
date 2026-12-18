@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:import-bank": "tsx scripts/import-bank-soal.ts",
     "test": "vitest run"
   },
   "dependencies": {

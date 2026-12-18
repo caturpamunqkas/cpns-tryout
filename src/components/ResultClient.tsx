@@ -18,6 +18,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SUBTES_MAX } from "@/lib/config";
+import { parseGambar } from "@/lib/figural";
+import { FiguralSoal } from "@/components/FiguralSoal";
+import { FiguralBox } from "@/components/FiguralBox";
 
 interface ResultData {
   attemptId: number;
@@ -40,6 +43,7 @@ interface ResultData {
     category: string;
     contentMd: string;
     images: string[];
+    figural?: string;
     options: { key: string; text: string; image?: string }[];
     yourChoice: string | null;
     earnedScore: number;
@@ -401,11 +405,16 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
 
             <CardContent className="flex flex-col gap-3">
               <Markdown content={q.contentMd} images={q.images} />
+              {q.figural && (() => {
+                const g = parseGambar(q.figural);
+                return g ? <FiguralSoal data={g} /> : null;
+              })()}
 
               <div className="flex flex-col gap-1.5 text-sm">
                 {q.options.map((o) => {
                   const own = o.key === q.yourChoice;
                   const key = o.key === q.answerKey;
+                  const fig = q.figural ? parseGambar(q.figural) : null;
                   return (
                     <div
                       key={o.key}
@@ -421,14 +430,20 @@ export default function ResultClient({ attemptId }: { attemptId: number }) {
                     >
                       <span className="text-xs font-semibold text-muted-foreground">{o.key}.</span>
                       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        {o.text && <span>{o.text}</span>}
-                        {o.image && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={`/api/media/questions/${o.image}`}
-                            alt={`Gambar pilihan ${o.key}`}
-                            className="max-h-24 w-auto max-w-full self-start rounded-md border border-border bg-card object-contain"
-                          />
+                        {fig && fig.opsi[o.key] ? (
+                          <FiguralBox shape={fig.opsi[o.key]} size={84} />
+                        ) : (
+                          <>
+                            {o.text && <span>{o.text}</span>}
+                            {o.image && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={`/api/media/questions/${o.image}`}
+                                alt={`Gambar pilihan ${o.key}`}
+                                className="max-h-24 w-auto max-w-full self-start rounded-md border border-border bg-card object-contain"
+                              />
+                            )}
+                          </>
                         )}
                       </span>
                       {own && (

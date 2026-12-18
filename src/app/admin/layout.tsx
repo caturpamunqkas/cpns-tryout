@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/vouchers", label: "Voucher", icon: "voucher" },
         { href: "/admin/packages", label: "Paket & Harga", icon: "paket" },
         { href: "/admin/ai", label: "Integrasi AI", icon: "analisis" },
+        { href: "/admin/logins", label: "Log Login", icon: "login" },
         { href: "/admin/settings", label: "Pengaturan", icon: "pengaturan" },
       ]}
     >

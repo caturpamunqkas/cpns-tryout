@@ -22,7 +22,7 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
   const aqs = await prisma.attemptQuestion.findMany({
     where: { attemptId },
     orderBy: { order: "asc" },
-    include: { question: { select: { contentMd: true, images: true, options: true, category: true, subtes: true, answerKey: true, optionScores: true, discussionMd: true } } },
+    include: { question: { select: { contentMd: true, images: true, figural: true, options: true, category: true, subtes: true, answerKey: true, optionScores: true, discussionMd: true } } },
   });
 
   const perQuestion = aqs.map((aq) => {
@@ -38,6 +38,7 @@ export const GET = withAuth("PESERTA", async (_req, { session, params }) => {
       category: q.category,
       contentMd: q.contentMd,
       images: JSON.parse(q.images) as string[],
+      figural: q.figural ?? undefined,
       options: opts,
       yourChoice: aq.finalChoice,
       earnedScore,

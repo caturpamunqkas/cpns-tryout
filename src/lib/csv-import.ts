@@ -20,6 +20,8 @@ export interface CsvRow {
   subcategory?: string;
   contentMd: string;
   images: string[];
+  /** Spesifikasi figural (JSON mentah kolom `figural`), divalidasi di sisi render. */
+  figural?: string;
   options: CsvOption[];
   answerKey?: string;
   optionScores?: Record<string, number>;
@@ -48,8 +50,8 @@ export interface ImportResult {
 const SUBTES_VALUES: Subtes[] = ["TWK", "TIU", "TKP"];
 const OPTION_KEYS = ["A", "B", "C", "D", "E"];
 
-function contentHash(subtes: string, category: string, contentMd: string): string {
-  return createHash("sha256").update(`${subtes}|${category}|${contentMd}`).digest("hex");
+function contentHash(subtes: string, category: string, contentMd: string, extra = ""): string {
+  return createHash("sha256").update(`${subtes}|${category}|${contentMd}${extra ? `|${extra}` : ""}`).digest("hex");
 }
 
 function parseOptionScores(raw: string): Record<string, number> | undefined {
@@ -134,6 +136,7 @@ export function parseQuestionsCsv(csv: string): ParseResult {
       subcategory: (d.subcategory ?? "").trim() || undefined,
       contentMd,
       images,
+      figural: (d.figural ?? "").trim() || undefined,
       options,
       answerKey,
       optionScores,
@@ -166,7 +169,7 @@ export async function importQuestions(
   }
 
   // dedup batch: satu findMany, bukan N findFirst
-  const hashes = validRows.map((r) => contentHash(r.subtes, r.category, r.contentMd));
+  const hashes = validRows.map((r) => contentHash(r.subtes, r.category, r.contentMd, r.figural ?? ""));
   const existing = await db.question.findMany({
     where: { contentHash: { in: hashes } },
     select: { contentHash: true },
@@ -176,7 +179,7 @@ export async function importQuestions(
   let inserted = 0;
   let skipped = 0;
   for (const row of validRows) {
-    const hash = contentHash(row.subtes, row.category, row.contentMd);
+    const hash = contentHash(row.subtes, row.category, row.contentMd, row.figural ?? "");
     if (existingSet.has(hash)) {
       skipped += 1;
       continue;
@@ -188,6 +191,7 @@ export async function importQuestions(
         subcategory: row.subcategory,
         contentMd: row.contentMd,
         images: JSON.stringify(row.images),
+        figural: row.figural ?? null,
         options: JSON.stringify(row.options),
         answerKey: row.answerKey,
         optionScores: row.optionScores ? JSON.stringify(row.optionScores) : null,

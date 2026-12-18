@@ -53,6 +53,7 @@ export const GET = withAuth("ADMIN", async (req) => {
         subcategory: true,
         contentMd: true,
         images: true,
+        figural: true,
         options: true,
         answerKey: true,
         optionScores: true,

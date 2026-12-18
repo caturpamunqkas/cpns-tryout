@@ -2,14 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifyPassword, createSession } from "@/lib/auth";
 import { rateLimit, rateLimitReset } from "@/lib/rate-limit";
-
-/** Ambil IP klien dari header. Null bila tidak tersedia (mis. akses LAN langsung tanpa proxy). */
-function clientIp(req: Request): string | null {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  const real = req.headers.get("x-real-ip");
-  return real && real !== "unknown" ? real : null;
-}
+import { clientIpFromRequest, recordLoginLog, startLoginSession } from "@/lib/login-session";
 
 /** Kerja hashing palsu untuk menyamakan durasi respons saat user tidak ada (anti enumerasi). */
 async function dummyVerify(): Promise<void> {
@@ -26,12 +19,13 @@ export async function POST(req: Request) {
   }
 
   // Rate limit: 10 percobaan/5 menit per email (selalu), + 30/5 menit per IP bila IP diketahui.
-  // Tanpa IP nyata (LAN langsung) tidak ada bucket IP — mencegah semua klien berbagi satu bucket.
-  const ip = clientIp(req);
+  const ip = clientIpFromRequest(req);
+  const hasIp = ip !== "unknown";
   const perTarget = rateLimit(`login:t:${email}`, 10, 5 * 60 * 1000);
-  const perIp = ip ? rateLimit(`login:ip:${ip}`, 30, 5 * 60 * 1000) : { allowed: true, retryAfterSec: 0 };
+  const perIp = hasIp ? rateLimit(`login:ip:${ip}`, 30, 5 * 60 * 1000) : { allowed: true, retryAfterSec: 0 };
   if (!perTarget.allowed || !perIp.allowed) {
     const wait = Math.max(perTarget.retryAfterSec, perIp.retryAfterSec);
+    await recordLoginLog({ email, success: false, reason: "Terlalu banyak percobaan login", req });
     return NextResponse.json(
       { error: `Terlalu banyak percobaan login. Coba lagi dalam ${wait} detik.` },
       { status: 429, headers: { "Retry-After": String(wait) } }
@@ -41,14 +35,21 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
     await dummyVerify(); // durasi ≈ verifyPassword asli, anti user-enumeration via timing
+    await recordLoginLog({ email, success: false, reason: "Email atau password salah", req });
     return NextResponse.json({ error: "Email atau password salah" }, { status: 401 });
   }
   if (!(await verifyPassword(password, user.passwordHash))) {
+    await recordLoginLog({ userId: user.id, email, success: false, reason: "Email atau password salah", req });
     return NextResponse.json({ error: "Email atau password salah" }, { status: 401 });
   }
 
   rateLimitReset(`login:t:${email}`); // login sukses: reset hitungan email tsb
-  const token = await createSession({ id: user.id, role: user.role });
+
+  // 1 akun = 1 perangkat: sesi lama milik user dihapus, device lama otomatis logout.
+  const started = await startLoginSession(user.id, req);
+  const token = await createSession({ id: user.id, role: user.role }, started.token);
+  await recordLoginLog({ userId: user.id, email, success: true, req });
+
   const res = NextResponse.json({ ok: true, role: user.role, redirect: user.role === "ADMIN" ? "/admin" : "/app" });
 
   // Secure hanya bila benar-benar HTTPS — di LAN HTTP memasang Secure membuat

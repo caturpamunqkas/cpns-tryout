@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, Loader2, Save, UserRound } from "lucide-react";
+import { KeyRound, Loader2, Monitor, Save, Smartphone, Tablet, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,28 @@ export default function ProfileClient() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+
+  // Info sesi login aktif (dari /api/auth/check) — IP + perangkat.
+  const [sessionInfo, setSessionInfo] = useState<{
+    ip: string | null;
+    browser: string | null;
+    browserVersion: string | null;
+    os: string | null;
+    deviceType: string;
+    createdAt: string;
+    lastSeen: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/check")
+      .then(async (res) => {
+        if (res.ok) {
+          const d = await res.json();
+          if (d.authenticated && d.session) setSessionInfo(d.session);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch("/api/me/profile").then(async (res) => {
@@ -123,6 +146,72 @@ export default function ProfileClient() {
           {busy ? "Menyimpan…" : "Simpan Perubahan"}
         </Button>
       </form>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Monitor className="size-4 text-primary" aria-hidden />
+            Sesi &amp; Perangkat Aktif
+          </CardTitle>
+          <CardDescription>
+            Satu akun hanya bisa aktif di satu perangkat. Login di perangkat lain akan mengeluarkan sesi ini.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          {sessionInfo ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="secondary" className="gap-1 border-0 bg-accent text-[11px] font-semibold text-[#1D4ED8]">
+                  {sessionInfo.deviceType === "mobile" ? (
+                    <Smartphone className="size-3" aria-hidden />
+                  ) : sessionInfo.deviceType === "tablet" ? (
+                    <Tablet className="size-3" aria-hidden />
+                  ) : (
+                    <Monitor className="size-3" aria-hidden />
+                  )}
+                  {sessionInfo.deviceType === "mobile" ? "Mobile" : sessionInfo.deviceType === "tablet" ? "Tablet" : "Desktop"}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  {sessionInfo.browser ?? "Lainnya"}
+                  {sessionInfo.browserVersion ? ` ${sessionInfo.browserVersion}` : ""} · {sessionInfo.os ?? "-"}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] font-medium text-muted-foreground">Alamat IP</span>
+                  <span className="num text-sm text-foreground">{sessionInfo.ip ?? "-"}</span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] font-medium text-muted-foreground">Login sejak</span>
+                  <span className="num text-sm text-foreground">
+                    {new Date(sessionInfo.createdAt).toLocaleString("id-ID", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] font-medium text-muted-foreground">Terakhir aktif</span>
+                  <span className="num text-sm text-foreground">
+                    {new Date(sessionInfo.lastSeen).toLocaleString("id-ID", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground">Memuat info sesi…</p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

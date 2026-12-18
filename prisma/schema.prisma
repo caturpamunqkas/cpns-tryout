@@ -37,6 +37,44 @@ model User {
   packages     UserPackage[]
   attempts     Attempt[]
   vouchersUsed Voucher[]
+  loginSessions LoginSession[]
+  loginLogs    LoginLog[]
+}
+
+model LoginSession {
+  id             Int      @id @default(autoincrement())
+  token          String   @unique
+  userId         Int
+  ip             String?
+  userAgent      String?
+  browser        String?
+  browserVersion String?
+  os             String?
+  deviceType     String   @default("desktop") // mobile | tablet | desktop
+  createdAt      DateTime @default(now())
+  lastSeen       DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginLog {
+  id             Int      @id @default(autoincrement())
+  userId         Int?
+  email          String
+  ip             String?
+  userAgent      String?
+  browser        String?
+  browserVersion String?
+  os             String?
+  deviceType     String?
+  success        Boolean  @default(false)
+  reason         String?
+  createdAt      DateTime @default(now())
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([email, createdAt])
+  @@index([createdAt])
 }
 
 model Package {
@@ -90,6 +128,8 @@ model Question {
   subcategory   String?
   contentMd     String
   images        String   @default("[]") // JSON array of filenames
+  /** Spesifikasi gambar figural TIU (JSON `GambarSoal`), opsional. */
+  figural       String?
   options       String // JSON array [{key: "A", text: "..."}]
   answerKey     String? // A-E untuk TWK/TIU
   optionScores  String? // JSON {"A":5,...} untuk TKP

@@ -211,7 +211,7 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
   const questions = await db.attemptQuestion.findMany({
     where: { attemptId, subtes: { in: [...visibleSubtes] } },
     orderBy: { order: "asc" },
-    include: { question: { select: { contentMd: true, images: true, options: true, category: true } } },
+    include: { question: { select: { contentMd: true, images: true, figural: true, options: true, category: true } } },
   });
 
   return {
@@ -232,6 +232,7 @@ export async function getRunnerState(db: AnyDb, attemptId: number, now = Date.no
       subtes: q.subtes as Subtes,
       contentMd: q.question.contentMd,
       images: JSON.parse(q.question.images) as string[],
+      figural: q.question.figural ?? undefined,
       options: JSON.parse(q.question.options) as { key: string; text: string }[],
       finalChoice: q.finalChoice,
       changeCount: q.changeCount,

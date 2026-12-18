@@ -1,11 +1,14 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
+import { prisma } from "./db";
 
 export type Role = "ADMIN" | "PESERTA";
 
 export interface Session {
   uid: number;
   role: Role;
+  /** Token sesi login aktif (LoginSession.token): 1 akun = 1 perangkat. */
+  sid?: string;
 }
 
 export class AuthError extends Error {}
@@ -31,8 +34,8 @@ export async function verifyPassword(pw: string, stored: string | null): Promise
   return candidate.length === expected.length && timingSafeEqual(candidate, expected);
 }
 
-export async function createSession(user: { id: number; role: string }): Promise<string> {
-  return new SignJWT({ uid: user.id, role: user.role })
+export async function createSession(user: { id: number; role: string }, sid?: string): Promise<string> {
+  return new SignJWT({ uid: user.id, role: user.role, ...(sid ? { sid } : {}) })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
@@ -46,7 +49,19 @@ export async function getSessionFromRequest(req: Request): Promise<Session | nul
   try {
     const { payload } = await jwtVerify(m[1], secretKey());
     if (typeof payload.uid !== "number" || (payload.role !== "ADMIN" && payload.role !== "PESERTA")) return null;
-    return { uid: payload.uid, role: payload.role };
+    const sid = typeof payload.sid === "string" ? payload.sid : undefined;
+
+    // Sesi yang membawa sid wajib masih ada di tabel LoginSession. Sesi lama
+    // dihapus saat akun yang sama login di perangkat lain (1 akun = 1 perangkat).
+    if (sid && prisma) {
+      const ls = await prisma.loginSession.findUnique({ where: { token: sid }, select: { userId: true } });
+      if (!ls || ls.userId !== payload.uid) return null;
+      void prisma.loginSession
+        .update({ where: { token: sid }, data: { lastSeen: new Date() } })
+        .catch(() => {});
+    }
+
+    return { uid: payload.uid, role: payload.role, ...(sid ? { sid } : {}) };
   } catch {
     return null;
   }

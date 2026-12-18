@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   LayoutGrid,
+  LogIn,
   LogOut,
   Menu,
   MessageSquare,
@@ -35,6 +36,7 @@ const iconMap = {
   voucher: Ticket,
   pengaturan: Settings,
   paket: PackageIcon,
+  login: LogIn,
 } satisfies Record<string, LucideIcon>;
 
 

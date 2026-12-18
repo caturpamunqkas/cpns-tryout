@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getSessionFromRequest } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import Shell from "@/components/Shell";
@@ -10,11 +11,13 @@ export default async function AppMainLayout({ children }: { children: React.Reac
   const cookieStore = await cookies();
   const all = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
   const session = await getSessionFromRequest(new Request("http://local/app", { headers: { Cookie: all } }));
+  if (!session) redirect("/login");
+  if (session.role !== "PESERTA") redirect("/admin");
 
   const [user, activePkg, waUrl] = await Promise.all([
-    prisma.user.findUnique({ where: { id: session!.uid }, select: { name: true } }),
+    prisma.user.findUnique({ where: { id: session.uid }, select: { name: true } }),
     prisma.userPackage.findFirst({
-      where: { userId: session!.uid, active: true },
+      where: { userId: session.uid, active: true },
       orderBy: { activatedAt: "desc" },
       include: { package: { select: { name: true, quota: true } } },
     }),

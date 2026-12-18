@@ -45,6 +45,9 @@ import {
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { parseGambar } from "@/lib/figural";
+import { FiguralSoal } from "@/components/FiguralSoal";
+import { FiguralBox } from "@/components/FiguralBox";
 
 interface Question {
   id: number;
@@ -52,6 +55,7 @@ interface Question {
   subtes: string;
   contentMd: string;
   images: string[];
+  figural?: string;
   options: { key: string; text: string; image?: string }[];
   finalChoice: string | null;
   changeCount: number;
@@ -371,6 +375,7 @@ export default function Runner({ attemptId }: { attemptId: number }) {
     activeQuestions.findIndex((q) => q.order === runner.currentOrder)
   );
   const current = activeQuestions[currentIndex] ?? activeQuestions[0] ?? null;
+  const currentFigural = current?.figural ? parseGambar(current.figural) : null;
   const isLastQuestionInSubtes = currentIndex >= activeQuestions.length - 1;
 
   const fullscreenSupported =
@@ -835,6 +840,8 @@ export default function Runner({ attemptId }: { attemptId: number }) {
               <Markdown content={current.contentMd} images={current.images} />
             </div>
 
+            {currentFigural && <FiguralSoal data={currentFigural} />}
+
             <div className="flex select-none flex-col gap-3">
               {current.options.map((o) => {
                 const selected = runner.answers[current.id] === o.key;
@@ -863,14 +870,20 @@ export default function Runner({ attemptId }: { attemptId: number }) {
                       {o.key}
                     </span>
                     <span className={cn("flex min-w-0 flex-col gap-2 leading-relaxed", selected && "font-medium")}>
-                      {o.text && <span>{o.text}</span>}
-                      {o.image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={`/api/media/questions/${o.image}`}
-                          alt={`Gambar pilihan ${o.key}`}
-                          className="max-h-32 w-auto max-w-full self-start rounded-lg border border-border bg-card object-contain"
-                        />
+                      {currentFigural && currentFigural.opsi[o.key] ? (
+                        <FiguralBox shape={currentFigural.opsi[o.key]} size={92} />
+                      ) : (
+                        <>
+                          {o.text && <span>{o.text}</span>}
+                          {o.image && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`/api/media/questions/${o.image}`}
+                              alt={`Gambar pilihan ${o.key}`}
+                              className="max-h-32 w-auto max-w-full self-start rounded-lg border border-border bg-card object-contain"
+                            />
+                          )}
+                        </>
                       )}
                     </span>
                   </button>
