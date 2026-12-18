@@ -18,7 +18,7 @@ import { importQuestions } from "../src/lib/csv-import";
 const prisma = new PrismaClient();
 
 const ROOT = process.cwd();
-const DIR = resolve(ROOT, process.argv[2] ?? "../cpns-main/cpns-main/bank_soal");
+const DIR = resolve(ROOT, process.argv[2] ?? "prisma/data/cpns-main");
 
 type Row = Record<string, string>;
 
